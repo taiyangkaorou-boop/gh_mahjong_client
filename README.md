@@ -45,10 +45,12 @@ Windows、macOS 和 Linux 使用相同的 `npm run build` 生成静态目录 `di
 两端使用 Tauri 2 打包同一份牌桌。登录页的「游戏服务器」填写 Rust 服务地址，账号、牌桌和战绩都会连接该地址。默认值为本机 AI 练习服务 `http://127.0.0.1:8083`。网页版继续使用同源代理。
 
 - Windows 在开着练习服的电脑上使用默认地址即可。登录后点「自动人机测试」，服务端立即开桌，另外三家由服务端操控，自己的位置默认代打，可点「手动接管」或「恢复自动」。四家只从合法动作里按胡、杠、碰、吃选取；没有这些动作时优先摸切，吃碰后没有摸牌则打第一张合法弃牌。响应窗口没有可选声明时点过。
-- Android 用 USB 调试连接这台电脑时，先在电脑执行 `adb reverse tcp:8083 tcp:8083`，手机即可使用相同的默认地址。使用网络部署时填写手机可访问的服务器地址。Android 17 连接局域网时需要允许「附近设备」权限。公网部署使用 HTTPS，客户端会对应使用 WSS。
+- Android 用 USB 调试连接这台电脑时，在电脑执行 `adb -d reverse tcp:8083 tcp:8083`，手机即可使用相同的默认地址。使用网络部署时填写手机可访问的服务器地址。Android 17 连接局域网时需要允许「附近设备」权限。公网部署使用 HTTPS，客户端会对应使用 WSS。
 - 切到后台再返回正在进行的对局时，客户端重新请求权威快照，等待同步完成后恢复操作。
 
 安装 Node.js 24、Rust 和平台工具链后，可在仓库根目录复现构建。Windows 使用 `npm ci`、`npm run package:windows`。Android 需要 JDK、Android SDK/NDK 与 Rust 的 `aarch64-linux-android` 和 `x86_64-linux-android` 两个目标，运行 `npm run tauri -- android build --apk --target aarch64 x86_64`。发布的 APK 需使用自己的密钥通过 Android Build Tools 的 `apksigner` 签名。提交的 Gradle 工程包含本项目的图标和 Android 权限配置。[Tauri 构建环境](https://v2.tauri.app/start/prerequisites/)
+
+在已安装客户端的 Android 15 或更新设备上，打开登录页后执行 `node --test tests/android/window_insets.mjs`，可检查牌桌窗口是否避开系统状态栏和导航栏。连接多台设备时，用 `ANDROID_SERIAL` 指定测试设备。
 
 ### 诊断日志
 
