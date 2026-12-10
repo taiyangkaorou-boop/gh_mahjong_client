@@ -22,15 +22,17 @@ function removeTiles(hand: number[], used: readonly number[]) {
   return remaining;
 }
 
-function startPosition(deal: S2CDeal, match: MatchRef): BoardPosition {
+function startPosition(deal: S2CDeal, match: MatchRef, openingDraw?: number): BoardPosition {
   if ((match.seat !== undefined && deal.seat !== match.seat) || deal.seat > 3 || deal.banker > 3 || !deal.hand.length)
     throw new Error("发牌座位或手牌无效");
   deal.hand.forEach(tile);
+  if (openingDraw !== undefined && (deal.seat !== deal.banker || !deal.hand.includes(tile(openingDraw))))
+    throw new Error("庄家开局进张与手牌不符");
   const seats = Array.from({ length: 4 }, (_, seat) => create(GameSeatViewSchema, {
     handCount: seat === deal.seat ? deal.hand.length : seat === deal.banker ? 14 : 13,
   }));
   return { seat: deal.seat, banker: deal.banker, wind: deal.wind, turnId: deal.turnId, seats,
-    hand: deal.hand, current: deal.banker, phase: 1, drawnTile: 0, offeredTile: 0 };
+    hand: deal.hand, current: deal.banker, phase: 1, drawnTile: openingDraw ?? 0, offeredTile: 0 };
 }
 
 // Rust v0.1.0 masks every concealed-kong event, including the actor's. Carry all
@@ -41,7 +43,7 @@ function applyOwnTiles(hands: number[][], event: S2CGameEvent, used: number[]) {
   if (!used.length && event.type !== Act.ACT_GANG_AN) return hands;
   const unique = new Map<string, number[]>();
   for (const hand of hands) {
-    const groups = event.type === Act.ACT_GANG_AN ?
+    const groups = event.type === Act.ACT_GANG_AN && !used.length ?
       [...new Set(hand)].map(t => [t, t, t, t]) : [used];
     for (const group of groups) {
       const remaining = removeTiles(hand, group);
@@ -104,8 +106,9 @@ function applyEvent(p: BoardPosition, event: S2CGameEvent, hands: number[][], in
       break;
     }
     case Act.ACT_GANG_AN:
-      actor.melds.push(create(MeldViewSchema, { type: kind }));
-      removed = 4;
+      if (event.tile) used = Array(4).fill(tile(event.tile));
+      else removed = 4;
+      actor.melds.push(create(MeldViewSchema, { type: kind, tiles: Uint8Array.from(used) }));
       p.phase = 1;
       break;
     case Act.ACT_GANG_JIA:
@@ -125,7 +128,7 @@ function applyEvent(p: BoardPosition, event: S2CGameEvent, hands: number[][], in
   actor.handCount -= removed + used.length;
   if (actor.handCount < 0) throw new Error("手牌张数无效");
   if (!openingFlower) p.current = seat;
-  p.drawnTile = kind === Act.ACT_DRAW && seat === p.seat ? event.tile : 0;
+  if (!openingFlower) p.drawnTile = kind === Act.ACT_DRAW && seat === p.seat ? event.tile : 0;
   p.offeredTile = p.phase === 1 ? 0 : event.tile;
   p.turnId = event.turnId;
   p.wallLeft = event.wallLeft;
@@ -159,22 +162,28 @@ export function buildTimeline(frames: ReplayFrame[], match: MatchRef): ReplaySte
   const first = frames[0];
   if (first?.body.$typeName !== "gbmj.S2CDeal" || frames.at(-1)?.body.$typeName !== "gbmj.S2CSettle")
     throw new Error("回放缺少发牌或结算帧");
-  let position = startPosition(first.body, match);
+  let position = startPosition(first.body, match, first.privateTile);
   let hands = [Array.from(position.hand)];
   const result: ReplayStep[] = [{ ...first, position }];
   const initialTurn = position.turnId;
   for (const [i, frame] of frames.entries()) {
     if (i === 0) continue;
     position = { ...position, seats: position.seats.map(s => clone(GameSeatViewSchema, s)) };
+    let body = frame.body;
     try {
-      if (frame.body.$typeName === "gbmj.S2CGameEvent") hands = applyEvent(position, frame.body, hands, initialTurn);
-      else if (frame.body.$typeName === "gbmj.S2CSettle" && i === frames.length - 1)
-        finishPosition(position, frame.body, match.match_id);
+      if (frame.privateTile !== undefined) {
+        if (body.$typeName !== "gbmj.S2CGameEvent" || body.type !== Act.ACT_GANG_AN || body.seat !== position.seat)
+          throw new Error("私有牌值与座位或动作不符");
+        body = { ...body, tile: tile(frame.privateTile) };
+      }
+      if (body.$typeName === "gbmj.S2CGameEvent") hands = applyEvent(position, body, hands, initialTurn);
+      else if (body.$typeName === "gbmj.S2CSettle" && i === frames.length - 1)
+        finishPosition(position, body, match.match_id);
       else throw new Error("帧顺序无效");
     } catch (error) {
       throw new Error(`回放第 ${i + 1} 帧：${error instanceof Error ? error.message : "数据无效"}`);
     }
-    result.push({ ...frame, position });
+    result.push({ ...frame, body, position });
   }
   return result;
 }

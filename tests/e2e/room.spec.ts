@@ -50,6 +50,7 @@ test("manual room, seating, ready, four-player actions, reconnect and settlement
     }));
     await button(owner, "开局").click();
     await Promise.all(pages.map(p => expect(p.locator(".hand .tile").first()).toBeVisible()));
+    const openingHands = await Promise.all(pages.map(handValues));
     const north = pages[3];
     const hand = await handValues(north);
     expect(hand).toHaveLength(13);
@@ -100,6 +101,11 @@ test("manual room, seating, ready, four-player actions, reconnect and settlement
     await button(owner, "回放本局").click();
     await expect(owner.locator(".playback")).toBeVisible();
     await expect(owner.locator(".hand button")).toHaveCount(0);
+    for (const seat of [1, 2, 3, 0]) {
+      await owner.getByLabel("回放视角").selectOption(String(seat));
+      await expect.poll(() => handValues(owner)).toEqual(openingHands[seat]);
+      await expect(owner.getByLabel("回放进度")).toHaveValue("0");
+    }
     await button(owner, "下一帧").click();
     await button(owner, "上一帧").click();
     await owner.getByLabel("播放速度").selectOption("4");

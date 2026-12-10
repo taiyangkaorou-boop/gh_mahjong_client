@@ -5,7 +5,7 @@ import { logEvent } from "../diagnostics/client_log";
 
 export type MatchRef = { match_id: string; room_id: string; seat?: number };
 export type MatchSummary = MatchRef & { seat: number; hu_kind: number; score: number; fan: number };
-export type ReplayFrame = { atMs: number; body: S2CDeal | S2CGameEvent | S2CSettle };
+export type ReplayFrame = { atMs: number; body: S2CDeal | S2CGameEvent | S2CSettle; privateTile?: number };
 
 async function loadJson(path: string, token: string, signal: AbortSignal): Promise<unknown> {
   const operation = path === "/v1/matches" ? "history" : "replay";
@@ -32,8 +32,9 @@ export async function loadHistory(token: string, signal: AbortSignal): Promise<M
   return rows;
 }
 
-export async function loadReplay(id: string, token: string, signal: AbortSignal): Promise<ReplayFrame[]> {
-  const frames = await loadJson("/v1/replays/" + encodeURIComponent(id), token, signal);
+export async function loadReplay(id: string, token: string, signal: AbortSignal, seat?: number): Promise<ReplayFrame[]> {
+  const path = "/v1/replays/" + encodeURIComponent(id);
+  const frames = await loadJson(seat === undefined ? path : path + "?seat=" + seat, token, signal);
   if (!Array.isArray(frames) || !frames.length) throw new Error("回放为空");
   let previous = 0;
   return frames.map((f, index) => {
@@ -44,8 +45,12 @@ export async function loadReplay(id: string, token: string, signal: AbortSignal)
       const { body } = decodeFrame(Uint8Array.from(f.envelope));
       if (body?.$typeName !== "gbmj.S2CDeal" && body?.$typeName !== "gbmj.S2CGameEvent" &&
           body?.$typeName !== "gbmj.S2CSettle") throw new Error("消息类型无效");
+      if (index === 0 && seat !== undefined && body.$typeName === "gbmj.S2CDeal" && body.seat !== seat)
+        throw new Error("服务器未提供所选座位的回放");
+      if (f.private_tile !== undefined && (!Number.isInteger(f.private_tile) || f.private_tile < 1 || f.private_tile > 255))
+        throw new Error("回放牌值无效");
       previous = f.at_ms;
-      return { atMs: previous, body };
+      return { atMs: previous, body, privateTile: f.private_tile };
     } catch (err) {
       throw new Error(`回放第 ${index + 1} 帧无法读取：${err instanceof Error ? err.message : "数据无效"}`);
     }

@@ -29,21 +29,21 @@ function TileMotion({ event }: { event: S2CGameEvent }) {
 const POSITIONS = ["main", "xiajia", "duimian", "shangjia"];
 type Controls = { actions: C2SAction[]; submit: (action: C2SAction) => void };
 
-function OwnHand({ snap, controls }: { snap: BoardPosition; controls?: Controls }) {
+function OwnHand({ snap, controls, label }: { snap: BoardPosition; controls?: Controls; label: string }) {
   const hand = Array.from(snap.hand);
   const drawn = snap.drawnTile ? hand.lastIndexOf(snap.drawnTile) : -1;
   if (drawn >= 0) hand.push(...hand.splice(drawn, 1));
   const unknown = snap.seats[snap.seat].handCount - hand.length;
-  return <div class="bingpai hand" aria-label="我的手牌">{hand.map((value, i) => {
+  return <div class="bingpai hand" aria-label={label}>{hand.map((value, i) => {
     const action = controls?.actions.find(a => a.type === Act.ACT_DISCARD && a.tile === value);
     return <Tile key={i} value={value} drawn={drawn >= 0 && i === hand.length - 1}
       play={action && controls && (() => controls.submit(action))}/>;
   })}{unknown > 0 && <span class="unknown-hand">{unknown} 张牌值待确认</span>}</div>;
 }
 
-export function Board({ snap, roomId, names, rackStatus, controls, cue, motion }: {
+export function Board({ snap, roomId, names, rackStatus, controls, cue, motion, viewerSeat = snap.seat }: {
   snap: BoardPosition; roomId?: string; names?: string[]; rackStatus: string;
-  controls?: Controls; cue?: ActiveCue; motion?: boolean;
+  controls?: Controls; cue?: ActiveCue; motion?: boolean; viewerSeat?: number;
 }) {
   const ended = snap.phase === 4;
   return <section class="majiang-table rack" aria-label="牌桌">
@@ -56,13 +56,13 @@ export function Board({ snap, roomId, names, rackStatus, controls, cue, motion }
         return <section key={seat} class={`seat pos-${offset} ${POSITIONS[offset]}`} aria-label={WINDS[seat] + "家"}>
           <div class={`player${current ? " current" : ""}`}>
             <i class="wind">{WINDS[seat]}</i><div class="seat-info">
-              <strong title={names?.[seat]}>{names?.[seat] || WINDS[seat] + "家"}{own && "（我）"}</strong>
+              <strong title={names?.[seat]}>{names?.[seat] || WINDS[seat] + "家"}{seat === viewerSeat && "（我）"}</strong>
               <small>{seat === snap.banker && "庄 · "}手牌 {view.handCount} 张</small>
             </div>
             {view.flowers.length > 0 && <span class="flowers" aria-label="花牌">花 · {Array.from(view.flowers, tileName).join(" ")}</span>}
           </div>
           <div class="shoupai">
-            {own ? <OwnHand snap={snap} controls={controls}/> :
+            {own ? <OwnHand snap={snap} controls={controls} label={seat === viewerSeat ? "我的手牌" : WINDS[seat] + "家手牌"}/> :
               <div class="bingpai concealed" aria-hidden="true">{Array.from({ length: Math.min(view.handCount, 14) },
                 (_, i) => <TileBack key={i}/>)}</div>}
             <div class="fulou" aria-label="副露">{view.melds.map((m, i) => <Meld key={i} meld={m}/>)}</div>

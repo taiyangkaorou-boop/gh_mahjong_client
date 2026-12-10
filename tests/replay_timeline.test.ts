@@ -39,6 +39,24 @@ it("preserves concealed kong ambiguity and narrows it only using subsequent visi
   expect([...steps[3].position.hand]).toEqual([17,17,17,19,33]);
   expect([...steps[0].position.hand]).toEqual(hand);
 });
+it("replays the exact concealed kong from two available quads and keeps the replacement draw separate", () => {
+  const hand = [17,17,17,17,18,18,18,18,19];
+  const kong = { ...event(A.ACT_GANG_AN, 2, 1, 0), privateTile: 18 };
+  const steps = buildTimeline([deal(...hand), kong, event(A.ACT_DRAW, 2, 1, 33), finish(0)], match);
+  expect([...steps[1].position.hand]).toEqual([17,17,17,17,19]);
+  expect([...steps[1].position.seats[1].melds[0].tiles]).toEqual([18,18,18,18]);
+  expect(steps[2].position.drawnTile).toBe(33);
+  expect([...steps[2].position.hand]).toEqual([17,17,17,17,19,33]);
+  expect(() => buildTimeline([deal(...hand), { ...kong, privateTile: 33 }, finish(0)], match)).toThrow("手牌");
+  expect(() => buildTimeline([deal(...hand), { ...event(A.ACT_GANG_AN, 2, 2, 0), privateTile: 18 }, finish(0)], match)).toThrow("座位");
+});
+it("keeps the banker's opening draw through the opening flowers", () => {
+  const first = { atMs: 0, body: create(S2CDealSchema, { seat: 1, banker: 1, turnId: 1,
+    hand: Uint8Array.of(17,18) }), privateTile: 18 };
+  const steps = buildTimeline([first, event(A.ACT_BUHUA, 1, 3, 97), event(A.ACT_DISCARD, 2, 1, 17), finish(0)], match);
+  expect(steps.map(s => s.position.drawnTile)).toEqual([18,18,0,0]);
+  expect(() => buildTimeline([{ ...first, privateTile: 33 }, finish(0)], match)).toThrow("进张");
+});
 it("upgrades a pung on a confirmed supplement and preserves it when the kong is robbed", () => {
   const frames = [deal(17,17,17), event(A.ACT_DISCARD, 2, 0, 17), event(A.ACT_PENG, 3, 1, 17,17,17),
     event(A.ACT_GANG_JIA, 4, 1, 17)];

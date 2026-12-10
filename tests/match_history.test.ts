@@ -23,6 +23,14 @@ it("decodes seat frames in array order, including equal timestamps", async () =>
   expect(fetch.mock.calls[0][0]).toBe("/v1/replays/a%2Fb");
   expect(frames.map(f => f.body.$typeName)).toEqual(["gbmj.S2CDeal", "gbmj.S2CGameEvent"]);
 });
+it("requests the selected seat with authorization and detects servers that ignore the seat", async () => {
+  const fetch = response([{ at_ms: 0, envelope: [16, 82], private_tile: 17 }]);
+  expect((await loadReplay("a/b", "t", signal, 0))[0].privateTile).toBe(17);
+  expect(fetch).toHaveBeenCalledWith("/v1/replays/a%2Fb?seat=0", expect.objectContaining({ headers: { Authorization: "Bearer t" } }));
+  await expect(loadReplay("a/b", "t", signal, 1)).rejects.toThrow("所选座位");
+  response([{ at_ms: 0, envelope: [16, 82], private_tile: 300 }]);
+  await expect(loadReplay("x", "t", signal)).rejects.toThrow("牌值");
+});
 it("rejects expired sessions, unavailable replays, invalid bytes, types and regressing time", async () => {
   response(null, 401);
   await expect(loadHistory("t", signal)).rejects.toThrow("重新登录");
