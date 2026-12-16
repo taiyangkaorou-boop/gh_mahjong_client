@@ -84,3 +84,18 @@ it("bounds reconnections even if each short-lived replacement can authenticate",
   expect(session.status).toBe("failed");
   expect(sockets).toHaveLength(6);
 });
+
+it("stops reconnecting when the authenticated session is replaced", () => {
+  const { session, sockets } = setup();
+  sockets[0].onopen();
+  const auth = (seq: number, code: number) => ({
+data: toBinary(pb.EnvelopeSchema, create(pb.EnvelopeSchema, {
+      seq, code, cmd: pb.Cmd.S2C_AUTH, body: toBinary(pb.S2CAuthSchema, create(pb.S2CAuthSchema, { uid: 1n })),
+    })).buffer
+});
+  sockets[0].onmessage(auth(1, 0));
+  sockets[0].onmessage(auth(0, 1));
+  vi.runAllTimers();
+  expect(session.status).toBe("expired");
+  expect(sockets).toHaveLength(1);
+});

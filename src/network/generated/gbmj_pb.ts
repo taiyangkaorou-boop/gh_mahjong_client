@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file gbmj.proto.
  */
 export const file_gbmj: GenFile = /*@__PURE__*/
-  fileDesc("CgpnYm1qLnByb3RvEgRnYm1qIksKCEVudmVsb3BlEgsKA3NlcRgBIAEoDRIWCgNjbWQYAiABKA4yCS5nYm1qLkNtZBIMCgRib2R5GAMgASgMEgwKBGNvZGUYBCABKAUiGAoHQzJTQXV0aBINCgV0b2tlbhgBIAEoCSIkCgdTMkNBdXRoEgsKA3VpZBgBIAEoAxIMCgRuYW1lGAIgASgJIhcKB0MyU0NoYXQSDAoEdGV4dBgBIAEoDCIkCgdTMkNDaGF0EgsKA3VpZBgBIAEoAxIMCgR0ZXh0GAIgASgMIhwKDEMyU0ZyaWVuZEFzaxIMCgRwZWVyGAEgASgDIi0KDUMyU0ZyaWVuZFJlc3ASDAoEcGVlchgBIAEoAxIOCgZhY2NlcHQYAiABKAgiNwoKRnJpZW5kSXRlbRILCgN1aWQYASABKAMSDAoEbmFtZRgCIAEoCRIOCgZvbmxpbmUYAyABKAgiVQoNUzJDRnJpZW5kU3luYxIhCgdmcmllbmRzGAEgAygLMhAuZ2Jtai5GcmllbmRJdGVtEiEKB3BlbmRpbmcYAiADKAsyEC5nYm1qLkZyaWVuZEl0ZW0iEgoQQzJTUHJhY3RpY2VTdGFydCI0Cg1DMlNSb29tQ3JlYXRlEhAKCHR1cm5fc2VjGAEgASgNEhEKCWV4dHJhX3NlYxgCIAEoDSIeCgtDMlNSb29tSm9pbhIPCgdyb29tX2lkGAEgASgJIhoKCkMyU1Jvb21TaXQSDAoEc2VhdBgBIAEoDSIaCgtDMlNSb29tS2ljaxILCgN1aWQYASABKAMiHAoNQzJTUm9vbUludml0ZRILCgN1aWQYASABKAMiDgoMQzJTUm9vbVN0YXJ0Ig4KDEMyU1Jvb21MZWF2ZSIdCgxDMlNSb29tUmVhZHkSDQoFcmVhZHkYASABKAgiDgoMQzJTTWF0Y2hKb2luIhAKDkMyU01hdGNoQ2FuY2VsIh8KDVMyQ01hdGNoU3RhdGUSDgoGcXVldWVkGAEgASgIIg0KC0MyU0dhbWVTeW5jIkgKCE1lbGRWaWV3Eh4KBHR5cGUYASABKA4yEC5nYm1qLkFjdGlvblR5cGUSDQoFdGlsZXMYAiABKAwSDQoFb2ZmZXIYAyABKA0iZAoMR2FtZVNlYXRWaWV3EhIKCmhhbmRfY291bnQYASABKA0SDwoHZmxvd2VycxgCIAEoDBIQCghkaXNjYXJkcxgDIAEoDBIdCgVtZWxkcxgEIAMoCzIOLmdibWouTWVsZFZpZXci+gIKD1MyQ0dhbWVTbmFwc2hvdBIPCgdyb29tX2lkGAEgASgJEgwKBHNlYXQYAiABKA0SDAoEaGFuZBgDIAEoDBIhCgVzZWF0cxgEIAMoCzISLmdibWouR2FtZVNlYXRWaWV3Eg0KBXBoYXNlGAUgASgNEg8KB3R1cm5faWQYBiABKA0SDwoHY3VycmVudBgHIAEoDRIUCgxvZmZlcmVkX3RpbGUYCCABKA0SEQoJd2FsbF9sZWZ0GAkgASgNEhcKD2F3YWl0aW5nX2FjdGlvbhgKIAEoCBIPCgd3YWl0X21zGAsgASgNEhUKDWV4dHJhX2xlZnRfbXMYDCADKA0SDwoHdHVybl9tcxgNIAEoDRImCg1sZWdhbF9hY3Rpb25zGA4gAygLMg8uZ2Jtai5DMlNBY3Rpb24SDgoGYmFua2VyGA8gASgNEgwKBHdpbmQYECABKA0SEgoKZHJhd25fdGlsZRgRIAEoDRIRCglrb25nX2RyYXcYEiABKAgiRAoIU2VhdEluZm8SCwoDdWlkGAEgASgDEgwKBG5hbWUYAiABKAkSDQoFcmVhZHkYAyABKAgSDgoGb25saW5lGAQgASgIIq0BCgxTMkNSb29tU3RhdGUSDwoHcm9vbV9pZBgBIAEoCRINCgVvd25lchgCIAEoAxIdCgVzZWF0cxgDIAMoCzIOLmdibWouU2VhdEluZm8SDQoFcGhhc2UYBCABKA0SEwoLaW52aXRlX2hpbnQYBSABKAkSEAoIdHVybl9zZWMYBiABKA0SFQoNcHJhY3RpY2VfdGVzdBgIIAEoCBIRCglleHRyYV9zZWMYByABKA0iWwoJQzJTQWN0aW9uEg8KB3R1cm5faWQYASABKA0SHgoEdHlwZRgCIAEoDjIQLmdibWouQWN0aW9uVHlwZRIMCgR0aWxlGAMgASgNEg8KB2NoaV9taWQYBCABKA0ixAEKDFMyQ0dhbWVFdmVudBIPCgd0dXJuX2lkGAEgASgNEh4KBHR5cGUYAiABKA4yEC5nYm1qLkFjdGlvblR5cGUSDAoEc2VhdBgDIAEoDRIMCgR0aWxlGAQgASgNEg0KBXRpbGVzGAUgASgMEhEKCXdhbGxfbGVmdBgGIAEoDRIMCgRtYXNrGAcgASgNEg8KB3dhaXRfbXMYCCABKA0SFQoNZXh0cmFfbGVmdF9tcxgJIAMoDRIPCgd0dXJuX21zGAogASgNIo0BCgdTMkNEZWFsEgwKBHNlYXQYASABKA0SDAoEaGFuZBgCIAEoDBIOCgZiYW5rZXIYAyABKA0SDAoEd2luZBgEIAEoDRIPCgd0dXJuX2lkGAUgASgNEg8KB3dhaXRfbXMYBiABKA0SFQoNZXh0cmFfbGVmdF9tcxgHIAMoDRIPCgd0dXJuX21zGAggASgNIiQKB0Zhbkl0ZW0SCgoCaWQYASABKA0SDQoFc2NvcmUYAiABKA0imgEKCVMyQ1NldHRsZRIOCgZ3aW5uZXIYASABKA0SDwoHaHVfa2luZBgCIAEoBRILCgNmYW4YAyABKAUSGwoEZmFucxgEIAMoCzINLmdibWouRmFuSXRlbRIOCgZzY29yZXMYBSADKAUSDQoFaGFuZHMYBiABKAwSEQoJZGlzY2FyZGVyGAcgASgNEhAKCG1hdGNoX2lkGAggASgJKqkECgNDbWQSEwoPQ01EX1VOU1BFQ0lGSUVEEAASDAoIQzJTX0FVVEgQARIMCghTMkNfQVVUSBACEgwKCEMyU19DSEFUEAoSDAoIUzJDX0NIQVQQCxISCg5DMlNfRlJJRU5EX0FTSxAUEhMKD0MyU19GUklFTkRfUkVTUBAVEhMKD0MyU19GUklFTkRfTElTVBAWEhMKD1MyQ19GUklFTkRfU1lOQxAXEhMKD0MyU19ST09NX0NSRUFURRAoEhEKDUMyU19ST09NX0pPSU4QKRIQCgxDMlNfUk9PTV9TSVQQKhIRCg1DMlNfUk9PTV9LSUNLECsSEwoPQzJTX1JPT01fSU5WSVRFECwSEgoOQzJTX1JPT01fU1RBUlQQLRISCg5DMlNfUk9PTV9MRUFWRRAvEhIKDkMyU19ST09NX1JFQURZEDASEgoOQzJTX01BVENIX0pPSU4QMhIUChBDMlNfTUFUQ0hfQ0FOQ0VMEDMSEwoPUzJDX01BVENIX1NUQVRFEDQSFgoSQzJTX1BSQUNUSUNFX1NUQVJUEDUSEgoOUzJDX1JPT01fU1RBVEUQLhIOCgpDMlNfQUNUSU9OEFASEgoOUzJDX0dBTUVfRVZFTlQQURIMCghTMkNfREVBTBBSEg4KClMyQ19TRVRUTEUQUxIRCg1DMlNfR0FNRV9TWU5DEFQSFQoRUzJDX0dBTUVfU05BUFNIT1QQVRINCglTMkNfRVJST1IQWiqzAQoEQ29kZRILCgdDT0RFX09LEAASEgoOQ09ERV9BVVRIX0ZBSUwQARIVChFDT0RFX1JBVEVfTElNSVRFRBACEhQKEENPREVfUEVSTV9ERU5JRUQQAxISCg5DT0RFX05PVF9GT1VORBAEEhIKDkNPREVfQkFEX1NUQVRFEAUSEwoPQ09ERV9CQURfQUNUSU9OEAYSEgoOQ09ERV9ST09NX0ZVTEwQBxIMCghDT0RFX0RVUBAIKtYBCgpBY3Rpb25UeXBlEhMKD0FDVF9VTlNQRUNJRklFRBAAEgwKCEFDVF9QQVNTEAESDwoLQUNUX0RJU0NBUkQQAhILCgdBQ1RfQ0hJEAMSDAoIQUNUX1BFTkcQBBIRCg1BQ1RfR0FOR19NSU5HEAUSDwoLQUNUX0dBTkdfQU4QBhIQCgxBQ1RfR0FOR19KSUEQBxIKCgZBQ1RfSFUQCBIMCghBQ1RfRFJBVxAJEg0KCUFDVF9CVUhVQRAKEg0KCUFDVF9SRUFEWRALEgsKB0FDVF9TSVQQDEI9WjtnaXRodWIuY29tL3RhaXlhbmdrYW9yb3UtYm9vcC9HQl9tYWhqb25nX3NlcnZlci9pbnRlcm5hbC9wYmIGcHJvdG8z");
+  fileDesc("CgpnYm1qLnByb3RvEgRnYm1qIksKCEVudmVsb3BlEgsKA3NlcRgBIAEoDRIWCgNjbWQYAiABKA4yCS5nYm1qLkNtZBIMCgRib2R5GAMgASgMEgwKBGNvZGUYBCABKAUiGAoHQzJTQXV0aBINCgV0b2tlbhgBIAEoCSIkCgdTMkNBdXRoEgsKA3VpZBgBIAEoAxIMCgRuYW1lGAIgASgJIioKB0MyU0NoYXQSDAoEdGV4dBgBIAEoDBIRCglyb29tX29ubHkYAiABKAgiQwoHUzJDQ2hhdBILCgN1aWQYASABKAMSDAoEdGV4dBgCIAEoDBIPCgdyb29tX2lkGAMgASgJEgwKBG5hbWUYBCABKAkiDwoNQzJTRnJpZW5kTGlzdCIcCgxDMlNGcmllbmRBc2sSDAoEcGVlchgBIAEoAyItCg1DMlNGcmllbmRSZXNwEgwKBHBlZXIYASABKAMSDgoGYWNjZXB0GAIgASgIIjcKCkZyaWVuZEl0ZW0SCwoDdWlkGAEgASgDEgwKBG5hbWUYAiABKAkSDgoGb25saW5lGAMgASgIIlUKDVMyQ0ZyaWVuZFN5bmMSIQoHZnJpZW5kcxgBIAMoCzIQLmdibWouRnJpZW5kSXRlbRIhCgdwZW5kaW5nGAIgAygLMhAuZ2Jtai5GcmllbmRJdGVtIiUKEEMyU1ByYWN0aWNlU3RhcnQSEQoJYm90X2xldmVsGAEgASgNIkUKDUMyU1Jvb21DcmVhdGUSEAoIdHVybl9zZWMYASABKA0SEQoJZXh0cmFfc2VjGAIgASgNEg8KB3NpeHRlZW4YAyABKAgiNgoLQzJTUm9vbUpvaW4SDwoHcm9vbV9pZBgBIAEoCRIWCg5hY2NlcHRfc2l4dGVlbhgCIAEoCCIaCgpDMlNSb29tU2l0EgwKBHNlYXQYASABKA0iGgoLQzJTUm9vbUtpY2sSCwoDdWlkGAEgASgDIhwKDUMyU1Jvb21JbnZpdGUSCwoDdWlkGAEgASgDIg4KDEMyU1Jvb21TdGFydCIOCgxDMlNSb29tTGVhdmUiHQoMQzJTUm9vbVJlYWR5Eg0KBXJlYWR5GAEgASgIIi4KC1MyQ1Jvb21FeGl0Eg8KB3Jvb21faWQYASABKAkSDgoGa2lja2VkGAIgASgIIh8KDEMyU01hdGNoSm9pbhIPCgdzaXh0ZWVuGAEgASgIIhAKDkMyU01hdGNoQ2FuY2VsIjAKDVMyQ01hdGNoU3RhdGUSDgoGcXVldWVkGAEgASgIEg8KB3NpeHRlZW4YAiABKAgiJAoLQzJTR2FtZVN5bmMSFQoNaW5jbHVkZV93YWl0cxgBIAEoCCKYAQoPQ29tcGV0aXRpb25WaWV3EgoKAmlkGAEgASgJEg4KBnJhbmtlZBgCIAEoCBIMCgRoYW5kGAMgASgNEg8KB3BsYXllcnMYBCADKAMSDgoGdG90YWxzGAUgAygFEg0KBXJhbmtzGAYgAygNEhAKCGNvbXBsZXRlGAcgASgIEhkKEXN0YW5kYXJkX3R3ZWxmdGhzGAggAygNImQKCFdhaXRIaW50Eg8KB2Rpc2NhcmQYASABKA0SDAoEdGlsZRgCIAEoDRIRCglyZW1haW5pbmcYAyABKA0SEQoJc2VsZl9kcmF3GAQgASgIEhMKC2Rpc2NhcmRfd2luGAUgASgIIkgKCE1lbGRWaWV3Eh4KBHR5cGUYASABKA4yEC5nYm1qLkFjdGlvblR5cGUSDQoFdGlsZXMYAiABKAwSDQoFb2ZmZXIYAyABKA0iZAoMR2FtZVNlYXRWaWV3EhIKCmhhbmRfY291bnQYASABKA0SDwoHZmxvd2VycxgCIAEoDBIQCghkaXNjYXJkcxgDIAEoDBIdCgVtZWxkcxgEIAMoCzIOLmdibWouTWVsZFZpZXci2gMKD1MyQ0dhbWVTbmFwc2hvdBIPCgdyb29tX2lkGAEgASgJEgwKBHNlYXQYAiABKA0SDAoEaGFuZBgDIAEoDBIhCgVzZWF0cxgEIAMoCzISLmdibWouR2FtZVNlYXRWaWV3Eg0KBXBoYXNlGAUgASgNEg8KB3R1cm5faWQYBiABKA0SDwoHY3VycmVudBgHIAEoDRIUCgxvZmZlcmVkX3RpbGUYCCABKA0SEQoJd2FsbF9sZWZ0GAkgASgNEhcKD2F3YWl0aW5nX2FjdGlvbhgKIAEoCBIPCgd3YWl0X21zGAsgASgNEhUKDWV4dHJhX2xlZnRfbXMYDCADKA0SDwoHdHVybl9tcxgNIAEoDRImCg1sZWdhbF9hY3Rpb25zGA4gAygLMg8uZ2Jtai5DMlNBY3Rpb24SDgoGYmFua2VyGA8gASgNEgwKBHdpbmQYECABKA0SEgoKZHJhd25fdGlsZRgRIAEoDRIRCglrb25nX2RyYXcYEiABKAgSKgoLY29tcGV0aXRpb24YEyABKAsyFS5nYm1qLkNvbXBldGl0aW9uVmlldxIdCgV3YWl0cxgUIAMoCzIOLmdibWouV2FpdEhpbnQSEwoLcmVjb3ZlcnlfbXMYFSABKA0iRAoIU2VhdEluZm8SCwoDdWlkGAEgASgDEgwKBG5hbWUYAiABKAkSDQoFcmVhZHkYAyABKAgSDgoGb25saW5lGAQgASgIIqgCCgxTMkNSb29tU3RhdGUSDwoHcm9vbV9pZBgBIAEoCRINCgVvd25lchgCIAEoAxIdCgVzZWF0cxgDIAMoCzIOLmdibWouU2VhdEluZm8SDQoFcGhhc2UYBCABKA0SEwoLaW52aXRlX2hpbnQYBSABKAkSEAoIdHVybl9zZWMYBiABKA0SFQoNcHJhY3RpY2VfdGVzdBgIIAEoCBIRCglleHRyYV9zZWMYByABKA0SDwoHc2l4dGVlbhgJIAEoCBIqCgtjb21wZXRpdGlvbhgKIAEoCzIVLmdibWouQ29tcGV0aXRpb25WaWV3EhQKDG5leHRfaGFuZF9tcxgLIAEoDRITCgtyZWNvdmVyeV9tcxgMIAEoDRIRCglib3RfbGV2ZWwYDSABKA0iWwoJQzJTQWN0aW9uEg8KB3R1cm5faWQYASABKA0SHgoEdHlwZRgCIAEoDjIQLmdibWouQWN0aW9uVHlwZRIMCgR0aWxlGAMgASgNEg8KB2NoaV9taWQYBCABKA0ixAEKDFMyQ0dhbWVFdmVudBIPCgd0dXJuX2lkGAEgASgNEh4KBHR5cGUYAiABKA4yEC5nYm1qLkFjdGlvblR5cGUSDAoEc2VhdBgDIAEoDRIMCgR0aWxlGAQgASgNEg0KBXRpbGVzGAUgASgMEhEKCXdhbGxfbGVmdBgGIAEoDRIMCgRtYXNrGAcgASgNEg8KB3dhaXRfbXMYCCABKA0SFQoNZXh0cmFfbGVmdF9tcxgJIAMoDRIPCgd0dXJuX21zGAogASgNIrkBCgdTMkNEZWFsEgwKBHNlYXQYASABKA0SDAoEaGFuZBgCIAEoDBIOCgZiYW5rZXIYAyABKA0SDAoEd2luZBgEIAEoDRIPCgd0dXJuX2lkGAUgASgNEg8KB3dhaXRfbXMYBiABKA0SFQoNZXh0cmFfbGVmdF9tcxgHIAMoDRIPCgd0dXJuX21zGAggASgNEioKC2NvbXBldGl0aW9uGAkgASgLMhUuZ2Jtai5Db21wZXRpdGlvblZpZXciJAoHRmFuSXRlbRIKCgJpZBgBIAEoDRINCgVzY29yZRgCIAEoDSLGAQoJUzJDU2V0dGxlEg4KBndpbm5lchgBIAEoDRIPCgdodV9raW5kGAIgASgFEgsKA2ZhbhgDIAEoBRIbCgRmYW5zGAQgAygLMg0uZ2Jtai5GYW5JdGVtEg4KBnNjb3JlcxgFIAMoBRINCgVoYW5kcxgGIAEoDBIRCglkaXNjYXJkZXIYByABKA0SEAoIbWF0Y2hfaWQYCCABKAkSKgoLY29tcGV0aXRpb24YCSABKAsyFS5nYm1qLkNvbXBldGl0aW9uVmlldyq8BAoDQ21kEhMKD0NNRF9VTlNQRUNJRklFRBAAEgwKCEMyU19BVVRIEAESDAoIUzJDX0FVVEgQAhIMCghDMlNfQ0hBVBAKEgwKCFMyQ19DSEFUEAsSEgoOQzJTX0ZSSUVORF9BU0sQFBITCg9DMlNfRlJJRU5EX1JFU1AQFRITCg9DMlNfRlJJRU5EX0xJU1QQFhITCg9TMkNfRlJJRU5EX1NZTkMQFxITCg9DMlNfUk9PTV9DUkVBVEUQKBIRCg1DMlNfUk9PTV9KT0lOECkSEAoMQzJTX1JPT01fU0lUECoSEQoNQzJTX1JPT01fS0lDSxArEhMKD0MyU19ST09NX0lOVklURRAsEhIKDkMyU19ST09NX1NUQVJUEC0SEgoOQzJTX1JPT01fTEVBVkUQLxISCg5DMlNfUk9PTV9SRUFEWRAwEhEKDVMyQ19ST09NX0VYSVQQMRISCg5DMlNfTUFUQ0hfSk9JThAyEhQKEEMyU19NQVRDSF9DQU5DRUwQMxITCg9TMkNfTUFUQ0hfU1RBVEUQNBIWChJDMlNfUFJBQ1RJQ0VfU1RBUlQQNRISCg5TMkNfUk9PTV9TVEFURRAuEg4KCkMyU19BQ1RJT04QUBISCg5TMkNfR0FNRV9FVkVOVBBREgwKCFMyQ19ERUFMEFISDgoKUzJDX1NFVFRMRRBTEhEKDUMyU19HQU1FX1NZTkMQVBIVChFTMkNfR0FNRV9TTkFQU0hPVBBVEg0KCVMyQ19FUlJPUhBaKrMBCgRDb2RlEgsKB0NPREVfT0sQABISCg5DT0RFX0FVVEhfRkFJTBABEhUKEUNPREVfUkFURV9MSU1JVEVEEAISFAoQQ09ERV9QRVJNX0RFTklFRBADEhIKDkNPREVfTk9UX0ZPVU5EEAQSEgoOQ09ERV9CQURfU1RBVEUQBRITCg9DT0RFX0JBRF9BQ1RJT04QBhISCg5DT0RFX1JPT01fRlVMTBAHEgwKCENPREVfRFVQEAgq1gEKCkFjdGlvblR5cGUSEwoPQUNUX1VOU1BFQ0lGSUVEEAASDAoIQUNUX1BBU1MQARIPCgtBQ1RfRElTQ0FSRBACEgsKB0FDVF9DSEkQAxIMCghBQ1RfUEVORxAEEhEKDUFDVF9HQU5HX01JTkcQBRIPCgtBQ1RfR0FOR19BThAGEhAKDEFDVF9HQU5HX0pJQRAHEgoKBkFDVF9IVRAIEgwKCEFDVF9EUkFXEAkSDQoJQUNUX0JVSFVBEAoSDQoJQUNUX1JFQURZEAsSCwoHQUNUX1NJVBAMQj1aO2dpdGh1Yi5jb20vdGFpeWFuZ2thb3JvdS1ib29wL0dCX21haGpvbmdfc2VydmVyL2ludGVybmFsL3BiYgZwcm90bzM");
 
 /**
  * @generated from message gbmj.Envelope
@@ -91,6 +91,11 @@ export type C2SChat = Message<"gbmj.C2SChat"> & {
    * @generated from field: bytes text = 1;
    */
   text: Uint8Array;
+
+  /**
+   * @generated from field: bool room_only = 2;
+   */
+  roomOnly: boolean;
 };
 
 /**
@@ -113,6 +118,16 @@ export type S2CChat = Message<"gbmj.S2CChat"> & {
    * @generated from field: bytes text = 2;
    */
   text: Uint8Array;
+
+  /**
+   * @generated from field: string room_id = 3;
+   */
+  roomId: string;
+
+  /**
+   * @generated from field: string name = 4;
+   */
+  name: string;
 };
 
 /**
@@ -121,6 +136,19 @@ export type S2CChat = Message<"gbmj.S2CChat"> & {
  */
 export const S2CChatSchema: GenMessage<S2CChat> = /*@__PURE__*/
   messageDesc(file_gbmj, 4);
+
+/**
+ * @generated from message gbmj.C2SFriendList
+ */
+export type C2SFriendList = Message<"gbmj.C2SFriendList"> & {
+};
+
+/**
+ * Describes the message gbmj.C2SFriendList.
+ * Use `create(C2SFriendListSchema)` to create a new message.
+ */
+export const C2SFriendListSchema: GenMessage<C2SFriendList> = /*@__PURE__*/
+  messageDesc(file_gbmj, 5);
 
 /**
  * @generated from message gbmj.C2SFriendAsk
@@ -137,7 +165,7 @@ export type C2SFriendAsk = Message<"gbmj.C2SFriendAsk"> & {
  * Use `create(C2SFriendAskSchema)` to create a new message.
  */
 export const C2SFriendAskSchema: GenMessage<C2SFriendAsk> = /*@__PURE__*/
-  messageDesc(file_gbmj, 5);
+  messageDesc(file_gbmj, 6);
 
 /**
  * @generated from message gbmj.C2SFriendResp
@@ -159,7 +187,7 @@ export type C2SFriendResp = Message<"gbmj.C2SFriendResp"> & {
  * Use `create(C2SFriendRespSchema)` to create a new message.
  */
 export const C2SFriendRespSchema: GenMessage<C2SFriendResp> = /*@__PURE__*/
-  messageDesc(file_gbmj, 6);
+  messageDesc(file_gbmj, 7);
 
 /**
  * @generated from message gbmj.FriendItem
@@ -186,7 +214,7 @@ export type FriendItem = Message<"gbmj.FriendItem"> & {
  * Use `create(FriendItemSchema)` to create a new message.
  */
 export const FriendItemSchema: GenMessage<FriendItem> = /*@__PURE__*/
-  messageDesc(file_gbmj, 7);
+  messageDesc(file_gbmj, 8);
 
 /**
  * @generated from message gbmj.S2CFriendSync
@@ -208,12 +236,18 @@ export type S2CFriendSync = Message<"gbmj.S2CFriendSync"> & {
  * Use `create(S2CFriendSyncSchema)` to create a new message.
  */
 export const S2CFriendSyncSchema: GenMessage<S2CFriendSync> = /*@__PURE__*/
-  messageDesc(file_gbmj, 8);
+  messageDesc(file_gbmj, 9);
 
 /**
+ * 0 保留原自动测试桌。1、2、3 分别为简单、普通、困难，真人自行操作。
+ *
  * @generated from message gbmj.C2SPracticeStart
  */
 export type C2SPracticeStart = Message<"gbmj.C2SPracticeStart"> & {
+  /**
+   * @generated from field: uint32 bot_level = 1;
+   */
+  botLevel: number;
 };
 
 /**
@@ -221,7 +255,7 @@ export type C2SPracticeStart = Message<"gbmj.C2SPracticeStart"> & {
  * Use `create(C2SPracticeStartSchema)` to create a new message.
  */
 export const C2SPracticeStartSchema: GenMessage<C2SPracticeStart> = /*@__PURE__*/
-  messageDesc(file_gbmj, 9);
+  messageDesc(file_gbmj, 10);
 
 /**
  * @generated from message gbmj.C2SRoomCreate
@@ -240,6 +274,13 @@ export type C2SRoomCreate = Message<"gbmj.C2SRoomCreate"> & {
    * @generated from field: uint32 extra_sec = 2;
    */
   extraSec: number;
+
+  /**
+   * 旧客户端省略时仍为单盘
+   *
+   * @generated from field: bool sixteen = 3;
+   */
+  sixteen: boolean;
 };
 
 /**
@@ -247,7 +288,7 @@ export type C2SRoomCreate = Message<"gbmj.C2SRoomCreate"> & {
  * Use `create(C2SRoomCreateSchema)` to create a new message.
  */
 export const C2SRoomCreateSchema: GenMessage<C2SRoomCreate> = /*@__PURE__*/
-  messageDesc(file_gbmj, 10);
+  messageDesc(file_gbmj, 11);
 
 /**
  * @generated from message gbmj.C2SRoomJoin
@@ -257,6 +298,11 @@ export type C2SRoomJoin = Message<"gbmj.C2SRoomJoin"> & {
    * @generated from field: string room_id = 1;
    */
   roomId: string;
+
+  /**
+   * @generated from field: bool accept_sixteen = 2;
+   */
+  acceptSixteen: boolean;
 };
 
 /**
@@ -264,7 +310,7 @@ export type C2SRoomJoin = Message<"gbmj.C2SRoomJoin"> & {
  * Use `create(C2SRoomJoinSchema)` to create a new message.
  */
 export const C2SRoomJoinSchema: GenMessage<C2SRoomJoin> = /*@__PURE__*/
-  messageDesc(file_gbmj, 11);
+  messageDesc(file_gbmj, 12);
 
 /**
  * @generated from message gbmj.C2SRoomSit
@@ -281,7 +327,7 @@ export type C2SRoomSit = Message<"gbmj.C2SRoomSit"> & {
  * Use `create(C2SRoomSitSchema)` to create a new message.
  */
 export const C2SRoomSitSchema: GenMessage<C2SRoomSit> = /*@__PURE__*/
-  messageDesc(file_gbmj, 12);
+  messageDesc(file_gbmj, 13);
 
 /**
  * @generated from message gbmj.C2SRoomKick
@@ -298,7 +344,7 @@ export type C2SRoomKick = Message<"gbmj.C2SRoomKick"> & {
  * Use `create(C2SRoomKickSchema)` to create a new message.
  */
 export const C2SRoomKickSchema: GenMessage<C2SRoomKick> = /*@__PURE__*/
-  messageDesc(file_gbmj, 13);
+  messageDesc(file_gbmj, 14);
 
 /**
  * @generated from message gbmj.C2SRoomInvite
@@ -315,7 +361,7 @@ export type C2SRoomInvite = Message<"gbmj.C2SRoomInvite"> & {
  * Use `create(C2SRoomInviteSchema)` to create a new message.
  */
 export const C2SRoomInviteSchema: GenMessage<C2SRoomInvite> = /*@__PURE__*/
-  messageDesc(file_gbmj, 14);
+  messageDesc(file_gbmj, 15);
 
 /**
  * @generated from message gbmj.C2SRoomStart
@@ -328,7 +374,7 @@ export type C2SRoomStart = Message<"gbmj.C2SRoomStart"> & {
  * Use `create(C2SRoomStartSchema)` to create a new message.
  */
 export const C2SRoomStartSchema: GenMessage<C2SRoomStart> = /*@__PURE__*/
-  messageDesc(file_gbmj, 15);
+  messageDesc(file_gbmj, 16);
 
 /**
  * @generated from message gbmj.C2SRoomLeave
@@ -341,7 +387,7 @@ export type C2SRoomLeave = Message<"gbmj.C2SRoomLeave"> & {
  * Use `create(C2SRoomLeaveSchema)` to create a new message.
  */
 export const C2SRoomLeaveSchema: GenMessage<C2SRoomLeave> = /*@__PURE__*/
-  messageDesc(file_gbmj, 16);
+  messageDesc(file_gbmj, 17);
 
 /**
  * @generated from message gbmj.C2SRoomReady
@@ -358,7 +404,29 @@ export type C2SRoomReady = Message<"gbmj.C2SRoomReady"> & {
  * Use `create(C2SRoomReadySchema)` to create a new message.
  */
 export const C2SRoomReadySchema: GenMessage<C2SRoomReady> = /*@__PURE__*/
-  messageDesc(file_gbmj, 17);
+  messageDesc(file_gbmj, 18);
+
+/**
+ * @generated from message gbmj.S2CRoomExit
+ */
+export type S2CRoomExit = Message<"gbmj.S2CRoomExit"> & {
+  /**
+   * @generated from field: string room_id = 1;
+   */
+  roomId: string;
+
+  /**
+   * @generated from field: bool kicked = 2;
+   */
+  kicked: boolean;
+};
+
+/**
+ * Describes the message gbmj.S2CRoomExit.
+ * Use `create(S2CRoomExitSchema)` to create a new message.
+ */
+export const S2CRoomExitSchema: GenMessage<S2CRoomExit> = /*@__PURE__*/
+  messageDesc(file_gbmj, 19);
 
 /**
  * 扩展客户端主动使用这些命令。旧客户端继续使用手动建房与加房。
@@ -366,6 +434,10 @@ export const C2SRoomReadySchema: GenMessage<C2SRoomReady> = /*@__PURE__*/
  * @generated from message gbmj.C2SMatchJoin
  */
 export type C2SMatchJoin = Message<"gbmj.C2SMatchJoin"> & {
+  /**
+   * @generated from field: bool sixteen = 1;
+   */
+  sixteen: boolean;
 };
 
 /**
@@ -373,7 +445,7 @@ export type C2SMatchJoin = Message<"gbmj.C2SMatchJoin"> & {
  * Use `create(C2SMatchJoinSchema)` to create a new message.
  */
 export const C2SMatchJoinSchema: GenMessage<C2SMatchJoin> = /*@__PURE__*/
-  messageDesc(file_gbmj, 18);
+  messageDesc(file_gbmj, 20);
 
 /**
  * @generated from message gbmj.C2SMatchCancel
@@ -386,7 +458,7 @@ export type C2SMatchCancel = Message<"gbmj.C2SMatchCancel"> & {
  * Use `create(C2SMatchCancelSchema)` to create a new message.
  */
 export const C2SMatchCancelSchema: GenMessage<C2SMatchCancel> = /*@__PURE__*/
-  messageDesc(file_gbmj, 19);
+  messageDesc(file_gbmj, 21);
 
 /**
  * @generated from message gbmj.S2CMatchState
@@ -396,6 +468,11 @@ export type S2CMatchState = Message<"gbmj.S2CMatchState"> & {
    * @generated from field: bool queued = 1;
    */
   queued: boolean;
+
+  /**
+   * @generated from field: bool sixteen = 2;
+   */
+  sixteen: boolean;
 };
 
 /**
@@ -403,12 +480,16 @@ export type S2CMatchState = Message<"gbmj.S2CMatchState"> & {
  * Use `create(S2CMatchStateSchema)` to create a new message.
  */
 export const S2CMatchStateSchema: GenMessage<S2CMatchState> = /*@__PURE__*/
-  messageDesc(file_gbmj, 20);
+  messageDesc(file_gbmj, 22);
 
 /**
  * @generated from message gbmj.C2SGameSync
  */
 export type C2SGameSync = Message<"gbmj.C2SGameSync"> & {
+  /**
+   * @generated from field: bool include_waits = 1;
+   */
+  includeWaits: boolean;
 };
 
 /**
@@ -416,7 +497,106 @@ export type C2SGameSync = Message<"gbmj.C2SGameSync"> & {
  * Use `create(C2SGameSyncSchema)` to create a new message.
  */
 export const C2SGameSyncSchema: GenMessage<C2SGameSync> = /*@__PURE__*/
-  messageDesc(file_gbmj, 21);
+  messageDesc(file_gbmj, 23);
+
+/**
+ * 数组都按本盘东南西北排列，跨盘请按 UID 对应到同一玩家。
+ *
+ * @generated from message gbmj.CompetitionView
+ */
+export type CompetitionView = Message<"gbmj.CompetitionView"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: bool ranked = 2;
+   */
+  ranked: boolean;
+
+  /**
+   * 1..16
+   *
+   * @generated from field: uint32 hand = 3;
+   */
+  hand: number;
+
+  /**
+   * @generated from field: repeated int64 players = 4;
+   */
+  players: bigint[];
+
+  /**
+   * @generated from field: repeated int32 totals = 5;
+   */
+  totals: number[];
+
+  /**
+   * @generated from field: repeated uint32 ranks = 6;
+   */
+  ranks: number[];
+
+  /**
+   * @generated from field: bool complete = 7;
+   */
+  complete: boolean;
+
+  /**
+   * 仅最终结算，数值除以 12 得标准分
+   *
+   * @generated from field: repeated uint32 standard_twelfths = 8;
+   */
+  standardTwelfths: number[];
+};
+
+/**
+ * Describes the message gbmj.CompetitionView.
+ * Use `create(CompetitionViewSchema)` to create a new message.
+ */
+export const CompetitionViewSchema: GenMessage<CompetitionView> = /*@__PURE__*/
+  messageDesc(file_gbmj, 24);
+
+/**
+ * @generated from message gbmj.WaitHint
+ */
+export type WaitHint = Message<"gbmj.WaitHint"> & {
+  /**
+   * 0 为当前十三张的听口，否则表示打出此牌后
+   *
+   * @generated from field: uint32 discard = 1;
+   */
+  discard: number;
+
+  /**
+   * @generated from field: uint32 tile = 2;
+   */
+  tile: number;
+
+  /**
+   * 未见张数，仅依据本人手牌、本人暗杠和桌面公开信息
+   *
+   * @generated from field: uint32 remaining = 3;
+   */
+  remaining: number;
+
+  /**
+   * @generated from field: bool self_draw = 4;
+   */
+  selfDraw: boolean;
+
+  /**
+   * @generated from field: bool discard_win = 5;
+   */
+  discardWin: boolean;
+};
+
+/**
+ * Describes the message gbmj.WaitHint.
+ * Use `create(WaitHintSchema)` to create a new message.
+ */
+export const WaitHintSchema: GenMessage<WaitHint> = /*@__PURE__*/
+  messageDesc(file_gbmj, 25);
 
 /**
  * @generated from message gbmj.MeldView
@@ -447,7 +627,7 @@ export type MeldView = Message<"gbmj.MeldView"> & {
  * Use `create(MeldViewSchema)` to create a new message.
  */
 export const MeldViewSchema: GenMessage<MeldView> = /*@__PURE__*/
-  messageDesc(file_gbmj, 22);
+  messageDesc(file_gbmj, 26);
 
 /**
  * @generated from message gbmj.GameSeatView
@@ -479,7 +659,7 @@ export type GameSeatView = Message<"gbmj.GameSeatView"> & {
  * Use `create(GameSeatViewSchema)` to create a new message.
  */
 export const GameSeatViewSchema: GenMessage<GameSeatView> = /*@__PURE__*/
-  messageDesc(file_gbmj, 23);
+  messageDesc(file_gbmj, 27);
 
 /**
  * @generated from message gbmj.S2CGameSnapshot
@@ -584,6 +764,23 @@ export type S2CGameSnapshot = Message<"gbmj.S2CGameSnapshot"> & {
    * @generated from field: bool kong_draw = 18;
    */
   kongDraw: boolean;
+
+  /**
+   * @generated from field: gbmj.CompetitionView competition = 19;
+   */
+  competition?: CompetitionView | undefined;
+
+  /**
+   * @generated from field: repeated gbmj.WaitHint waits = 20;
+   */
+  waits: WaitHint[];
+
+  /**
+   * 重启重连等待中，暂停操作和计时
+   *
+   * @generated from field: uint32 recovery_ms = 21;
+   */
+  recoveryMs: number;
 };
 
 /**
@@ -591,7 +788,7 @@ export type S2CGameSnapshot = Message<"gbmj.S2CGameSnapshot"> & {
  * Use `create(S2CGameSnapshotSchema)` to create a new message.
  */
 export const S2CGameSnapshotSchema: GenMessage<S2CGameSnapshot> = /*@__PURE__*/
-  messageDesc(file_gbmj, 24);
+  messageDesc(file_gbmj, 28);
 
 /**
  * @generated from message gbmj.SeatInfo
@@ -623,7 +820,7 @@ export type SeatInfo = Message<"gbmj.SeatInfo"> & {
  * Use `create(SeatInfoSchema)` to create a new message.
  */
 export const SeatInfoSchema: GenMessage<SeatInfo> = /*@__PURE__*/
-  messageDesc(file_gbmj, 25);
+  messageDesc(file_gbmj, 29);
 
 /**
  * @generated from message gbmj.S2CRoomState
@@ -674,6 +871,31 @@ export type S2CRoomState = Message<"gbmj.S2CRoomState"> & {
    * @generated from field: uint32 extra_sec = 7;
    */
   extraSec: number;
+
+  /**
+   * @generated from field: bool sixteen = 9;
+   */
+  sixteen: boolean;
+
+  /**
+   * @generated from field: gbmj.CompetitionView competition = 10;
+   */
+  competition?: CompetitionView | undefined;
+
+  /**
+   * @generated from field: uint32 next_hand_ms = 11;
+   */
+  nextHandMs: number;
+
+  /**
+   * @generated from field: uint32 recovery_ms = 12;
+   */
+  recoveryMs: number;
+
+  /**
+   * @generated from field: uint32 bot_level = 13;
+   */
+  botLevel: number;
 };
 
 /**
@@ -681,7 +903,7 @@ export type S2CRoomState = Message<"gbmj.S2CRoomState"> & {
  * Use `create(S2CRoomStateSchema)` to create a new message.
  */
 export const S2CRoomStateSchema: GenMessage<S2CRoomState> = /*@__PURE__*/
-  messageDesc(file_gbmj, 26);
+  messageDesc(file_gbmj, 30);
 
 /**
  * @generated from message gbmj.C2SAction
@@ -713,7 +935,7 @@ export type C2SAction = Message<"gbmj.C2SAction"> & {
  * Use `create(C2SActionSchema)` to create a new message.
  */
 export const C2SActionSchema: GenMessage<C2SAction> = /*@__PURE__*/
-  messageDesc(file_gbmj, 27);
+  messageDesc(file_gbmj, 31);
 
 /**
  * @generated from message gbmj.S2CGameEvent
@@ -781,7 +1003,7 @@ export type S2CGameEvent = Message<"gbmj.S2CGameEvent"> & {
  * Use `create(S2CGameEventSchema)` to create a new message.
  */
 export const S2CGameEventSchema: GenMessage<S2CGameEvent> = /*@__PURE__*/
-  messageDesc(file_gbmj, 28);
+  messageDesc(file_gbmj, 32);
 
 /**
  * @generated from message gbmj.S2CDeal
@@ -826,6 +1048,11 @@ export type S2CDeal = Message<"gbmj.S2CDeal"> & {
    * @generated from field: uint32 turn_ms = 8;
    */
   turnMs: number;
+
+  /**
+   * @generated from field: gbmj.CompetitionView competition = 9;
+   */
+  competition?: CompetitionView | undefined;
 };
 
 /**
@@ -833,7 +1060,7 @@ export type S2CDeal = Message<"gbmj.S2CDeal"> & {
  * Use `create(S2CDealSchema)` to create a new message.
  */
 export const S2CDealSchema: GenMessage<S2CDeal> = /*@__PURE__*/
-  messageDesc(file_gbmj, 29);
+  messageDesc(file_gbmj, 33);
 
 /**
  * @generated from message gbmj.FanItem
@@ -855,7 +1082,7 @@ export type FanItem = Message<"gbmj.FanItem"> & {
  * Use `create(FanItemSchema)` to create a new message.
  */
 export const FanItemSchema: GenMessage<FanItem> = /*@__PURE__*/
-  messageDesc(file_gbmj, 30);
+  messageDesc(file_gbmj, 34);
 
 /**
  * @generated from message gbmj.S2CSettle
@@ -904,6 +1131,11 @@ export type S2CSettle = Message<"gbmj.S2CSettle"> & {
    * @generated from field: string match_id = 8;
    */
   matchId: string;
+
+  /**
+   * @generated from field: gbmj.CompetitionView competition = 9;
+   */
+  competition?: CompetitionView | undefined;
 };
 
 /**
@@ -911,7 +1143,7 @@ export type S2CSettle = Message<"gbmj.S2CSettle"> & {
  * Use `create(S2CSettleSchema)` to create a new message.
  */
 export const S2CSettleSchema: GenMessage<S2CSettle> = /*@__PURE__*/
-  messageDesc(file_gbmj, 31);
+  messageDesc(file_gbmj, 35);
 
 /**
  * Cmd 是 Envelope.cmd。C2S 为客户端请求，S2C 为服务器推送/回包。
@@ -1003,6 +1235,11 @@ export enum Cmd {
    * @generated from enum value: C2S_ROOM_READY = 48;
    */
   C2S_ROOM_READY = 48,
+
+  /**
+   * @generated from enum value: S2C_ROOM_EXIT = 49;
+   */
+  S2C_ROOM_EXIT = 49,
 
   /**
    * @generated from enum value: C2S_MATCH_JOIN = 50;

@@ -3,6 +3,7 @@ import { Cmd } from "../network/generated/gbmj_pb";
 import { authenticate } from "../network/session";
 import { isInstalledApp, SERVER_KEY, serverOrigin } from "../network/client_transport";
 import { ServerField } from "./server_field";
+import { Community } from "./community";
 import type { TableState } from "../state/table_state";
 import { EventCue, Settlement, TableView, Tile, WINDS } from "../table/table_view";
 import type { ComponentChildren } from "preact";
@@ -60,25 +61,43 @@ function Login({ connected }: { connected: (token: string) => void }) {
 function Lobby({ model, token }: { model: TableState; token: string }) {
   const [roomId, setRoomId] = useState("");
   const [history, setHistory] = useState(false);
+  const [ranked, setRanked] = useState(false);
+  const [series, setSeries] = useState(false);
+  const [botLevel, setBotLevel] = useState(2);
   const queued = model.isQueued;
   if (history) return <ReplayArchive token={token} close={() => setHistory(false)} back="返回大厅"/>;
   return <section><div class="section-title"><h1>牌室大厅</h1>
     <button class="text-button" onClick={() => setHistory(true)}>历史战绩</button></div>
     <div class="lobby-grid"><div class="felt match-card">
       <div aria-hidden="true" class="lobby-tiles">{WINDS.map((_, i) => <Tile key={i} value={65 + i}/>)}</div>
-      <h2>{queued ? "正在等待牌友" : "四人匹配"}</h2><p>{queued ? "凑齐四人后自动开局" : "自动入座，满四人开局"}</p>
-      <button disabled={model.isStartingPractice} onClick={() => model.roomCommand(queued ? Cmd.C2S_MATCH_CANCEL : Cmd.C2S_MATCH_JOIN, {})}>
+      <h2>{queued ? "正在等待牌友" : "四人匹配"}</h2>
+      <label>匹配模式<select disabled={queued} value={(queued ? model.queuedSixteen : ranked) ? "16" : "1"}
+        onChange={e => setRanked(e.currentTarget.value === "16")}>
+        <option value="1">单局 · 休闲</option><option value="16">16 局 · 计分赛</option>
+      </select></label>
+      <p>{(queued ? model.queuedSixteen : ranked) ? "四圈轮庄，完赛后按名次计标准分" : "自动入座，满四人开局"}</p>
+      <button disabled={model.isStartingPractice} onClick={() => queued ? model.roomCommand(Cmd.C2S_MATCH_CANCEL, {})
+        : model.roomCommand(Cmd.C2S_MATCH_JOIN, { sixteen: ranked })}>
         {queued ? "取消匹配" : "开始匹配"}</button>
-      <button disabled={queued || model.isStartingPractice} onClick={() => model.roomCommand(Cmd.C2S_PRACTICE_START, {})}>
-        {model.isStartingPractice ? "正在开桌…" : "自动人机测试"}</button>
     </div><div class="panel rooms"><h2>好友房间</h2>
-      <button disabled={queued} onClick={() => model.roomCommand(Cmd.C2S_ROOM_CREATE, {})}>创建房间</button>
-      <form onSubmit={e => { e.preventDefault(); model.roomCommand(Cmd.C2S_ROOM_JOIN, { roomId }); }}>
+        <label>房间模式<select value={series ? "16" : "1"} disabled={queued} onChange={e => setSeries(e.currentTarget.value === "16")}>
+          <option value="1">单局</option><option value="16">16 局 · 四真人，不计段位</option>
+        </select></label>
+        <button disabled={queued} onClick={() => model.roomCommand(Cmd.C2S_ROOM_CREATE, { sixteen: series })}>创建房间</button>
+        <form onSubmit={e => { e.preventDefault(); model.roomCommand(Cmd.C2S_ROOM_JOIN, { roomId, acceptSixteen: true }); }}>
         <label>房间号<input inputMode="numeric" pattern="[0-9]{6}" maxLength={6} required value={roomId}
           onInput={e => setRoomId(e.currentTarget.value)} placeholder="输入 6 位房间号"/></label>
         <button class="primary" disabled={queued || !/^\d{6}$/.test(roomId)}>加入房间</button>
       </form>
-    </div></div></section>;
+      </div></div>
+    <div class="panel practice-row"><h2>单局人机</h2>
+      <select aria-label="人机难度" value={botLevel} disabled={queued || model.isStartingPractice} onChange={e => setBotLevel(Number(e.currentTarget.value))}>
+        <option value={1}>简单</option><option value={2}>普通</option><option value={3}>困难</option>
+      </select>
+      <button class="primary" disabled={queued || model.isStartingPractice} onClick={() => model.roomCommand(Cmd.C2S_PRACTICE_START, { botLevel })}>开始练习</button>
+      <button disabled={queued || model.isStartingPractice} onClick={() => model.roomCommand(Cmd.C2S_PRACTICE_START, {})}>
+        {model.isStartingPractice ? "正在开桌…" : "自动人机测试"}</button>
+    </div></section>;
 }
 
 type LiveEffects = { cue?: ActiveCue; motion: boolean; clear: () => void };
@@ -87,25 +106,38 @@ function WaitingRoom({ model, token, effects }: { model: TableState; token: stri
   const [replay, setReplay] = useState<MatchRef>();
   const room = model.room!;
   const own = room.seats[model.seat];
-  const waiting = room.phase === 0;
+  const waiting = room.phase === 0 && !model.betweenHands;
+  const deadline = model.recoveryDeadline || model.nextHandDeadline;
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (!deadline) return;
+    const id = setInterval(() => tick(n => n + 1), 250);
+    return () => clearInterval(id);
+  }, [deadline]);
+  const seconds = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
   if (replay) return <ReplayArchive token={token} initial={replay} close={() => setReplay(undefined)} back="返回房间"/>;
   return <section><div class="section-title"><h1>房间 {room.roomId}</h1>
-    <button class="text-button" disabled={model.isLeaving} onClick={() => model.roomCommand(Cmd.C2S_ROOM_LEAVE, {})}>退出房间</button></div>
-    <div class="panel waiting"><div class="section-title"><h2>{waiting ? "等候开局" : "对局进行中"}</h2>
+    <button class="text-button" disabled={model.isLeaving || (model.betweenHands && !!own)} onClick={() => model.roomCommand(Cmd.C2S_ROOM_LEAVE, {})}>退出房间</button></div>
+    <div class="panel waiting"><div class="section-title"><h2>{model.recoveryDeadline ? "等待重连 · " + seconds + " 秒" :
+      model.betweenHands ? "下一局将在 " + seconds + " 秒后开始" : waiting ? "等候开局" : "对局进行中"}</h2>
+      {room.sixteen && <b>{room.competition?.ranked ? "计分赛" : "好友赛"} · 16 局</b>}
       <span>每步 {room.turnSec} 秒 · 储备 {room.extraSec} 秒</span></div>
       <div class="seat-list">{room.seats.map((s, i) => <div class="seat-card" key={i}><b class="wind">{WINDS[i]}</b>
         <h3>{s.name || "空位"}</h3>
         {s.uid === 0n ? <button disabled={!waiting || model.isLeaving} onClick={() => model.roomCommand(Cmd.C2S_ROOM_SIT, { seat: i })}>坐{WINDS[i]}位</button>
           : <small>{s.uid === room.owner && "房主 · "}{!s.online ? "离线" : s.ready ? "已准备" : "待准备"}</small>}
+        {s.uid > 0n && <small>UID {String(s.uid)}</small>}
+        {waiting && room.owner === model.user?.uid && s.uid !== 0n && s.uid !== room.owner &&
+          <button class="text-button" onClick={() => model.roomCommand(Cmd.C2S_ROOM_KICK, { uid: s.uid })}>移出 {s.name}</button>}
       </div>)}</div>
       <div class="actions">{own && waiting && <button class="primary" disabled={model.isLeaving}
         onClick={() => model.roomCommand(Cmd.C2S_ROOM_READY, { ready: !own.ready })}>{own.ready ? "取消准备" : "准备"}</button>}
         {waiting && room.owner === model.user?.uid && <button disabled={model.isLeaving || room.seats.some(s => !s.uid || !s.ready)}
           onClick={() => model.roomCommand(Cmd.C2S_ROOM_START, {})}>开局</button>}</div>
     </div>
-    {model.settlement && <Settlement result={model.settlement}/>}
+    {model.settlement && <Settlement result={model.settlement} names={room.seats.map(s => s.name)} />}
     {model.settlement && effects?.cue && <EventCue cue={effects.cue} motion={effects.motion}/>}
-    {model.settlement?.matchId && <button class="replay-link" onClick={() => {
+    {model.settlement?.matchId && !model.betweenHands && <button class="replay-link" onClick={() => {
       effects?.clear();
       setReplay({ room_id: room.roomId, match_id: model.settlement!.matchId });
     }}>回放本局</button>}
@@ -120,8 +152,14 @@ export function ClientApp({ model, token, login, logout, retry, settings, effect
   const showLogin = model.status === "idle" || model.status === "expired";
   return <><header><div class="brand"><i>麻</i>国标麻将</div><div class="account">
     {model.user && <b>{model.user.name}</b>}<span class={model.status === "online" ? "online" : ""}>{status}</span>
+    {model.user && model.status === "online" && <Community model={model} token={token} />}
     {settings}{!showLogin && <button class="text-button" onClick={logout}>退出登录</button>}</div></header>
     <main>{model.notice && <div class="notice" role="status">{model.notice}</div>}
+      {model.invitation && !model.room && <div class="panel social-row">
+        <b>房间 {model.invitation.inviteHint} 邀请你加入{model.invitation.sixteen ? " 16 局好友赛" : ""}</b>
+        <button disabled={model.isQueued} onClick={() => model.roomCommand(Cmd.C2S_ROOM_JOIN,
+          { roomId: model.invitation!.inviteHint, acceptSixteen: true })}>接受邀请</button>
+        <button onClick={() => model.dismissInvitation()}>忽略</button></div>}
       {showLogin ? <Login connected={login}/> : model.status === "online" && model.user ?
         model.isPlaying ? <TableView model={model} cue={effects?.cue} motion={effects?.motion}/> : model.room ?
           <WaitingRoom key={model.room.roomId} model={model} token={token} effects={effects}/> : <Lobby model={model} token={token}/> :

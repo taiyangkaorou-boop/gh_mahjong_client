@@ -36,7 +36,7 @@ it("refreshes an active table on foreground, coalesces requests and locks old ac
   snap(2,1);
   state.resume();
   state.resume();
-  expect(network.send.mock.calls).toEqual([[84, {}],[84, {}]]);
+  expect(network.send.mock.calls).toEqual([[84, { includeWaits: true }], [84, { includeWaits: true }]]);
   expect(state.legalActions).toEqual([]);
   snap(3,2);
   expect(state.snapshot?.turnId).toBe(3);
@@ -71,7 +71,7 @@ it("restores the entire private snapshot including concealed melds, rejects forg
   expect(network.send).toHaveBeenCalledTimes(1);
   state.submit(chi);
   state.submit(chi);
-  expect(network.send.mock.calls).toEqual([[84, {}], [80, chi], [84, {}]]);
+  expect(network.send.mock.calls).toEqual([[84, { includeWaits: true }], [80, chi], [84, { includeWaits: true }]]);
   expect(state.legalActions).toEqual([]);
   snap(4, 3, false);
   expect(state.legalActions).toEqual([]);
@@ -137,4 +137,38 @@ it("ignores the final sync error after settlement and retains unrelated request 
   expect(state.notice).toBe("");
   push(null, pb.Cmd.S2C_ERROR, 5, pb.Code.BAD_STATE);
   expect(state.notice).toContain("当前状态");
+});
+
+it("limits chat by UTF-8 bytes and drops stale room messages and kicked seats", () => {
+  const { state, network, push, room } = setup();
+  expect(state.sendChat("牌".repeat(22), true)).toBe(false);
+  expect(state.sendChat(" 你好 ", true)).toBe(true);
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_CHAT, { roomOnly: true, text: new TextEncoder().encode("你好") });
+  for (const roomId of ["other", room.roomId, ""]) push(create(pb.S2CChatSchema, { uid: 42n, roomId, text: Uint8Array.of(97) }), pb.Cmd.S2C_CHAT);
+  expect(state.messages).toHaveLength(2);
+  push(create(pb.S2CFriendSyncSchema, { friends: [{ uid: 42n }] }), pb.Cmd.S2C_FRIEND_SYNC);
+  push(create(pb.S2CRoomExitSchema, { roomId: room.roomId, kicked: true }), pb.Cmd.S2C_ROOM_EXIT);
+  expect(state.room).toBeUndefined();
+  expect(state.messages).toHaveLength(1);
+  expect(state.friends?.friends[0].uid).toBe(42n);
+  state.connectionChanged("idle", "");
+  expect(state.friends).toBeUndefined();
+  expect(state.messages).toHaveLength(0);
+});
+
+it("freezes actions during recovery, forbids ranked chat and preserves intermission", () => {
+  const { state, push, room, snap } = setup();
+  room.competition = create(pb.CompetitionViewSchema, { hand: 2, ranked: true });
+  room.recoveryMs = 60000;
+  push(room, pb.Cmd.S2C_ROOM_STATE);
+  snap(2, 1);
+  expect(state.legalActions).toHaveLength(0);
+  expect(state.sendChat("a", false)).toBe(false);
+  room.phase = 0;
+  room.recoveryMs = 0;
+  room.nextHandMs = 10000;
+  push(room, pb.Cmd.S2C_ROOM_STATE);
+  expect(state.betweenHands).toBe(true);
+  expect(state.nextHandDeadline).toBe(10000);
+  expect(state.sendChat("b", true)).toBe(true);
 });

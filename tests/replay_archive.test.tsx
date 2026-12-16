@@ -11,6 +11,23 @@ vi.mock("../src/replay/match_history", () => ({ loadHistory: vi.fn(), loadReplay
 afterEach(() => { render(null, document.body); vi.resetAllMocks(); });
 const row = { match_id: "m", room_id: "000001", seat: 0, hu_kind: 0, score: 0, fan: 0 };
 const button = (name: string) => [...document.querySelectorAll("button")].find(b => b.textContent === name)!;
+it("looks up existing shares and favorites before offering actions from the settlement", async () => {
+  vi.mocked(loadHistory).mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValueOnce([{ ...row, favorite: true, has_share: true, can_share: true }]);
+  vi.mocked(loadReplay).mockResolvedValue([
+    { atMs: 0, body: create(S2CDealSchema, { hand: Uint8Array.of(17), wind: 65 }) },
+    { atMs: 1, body: create(S2CSettleSchema, { scores: [0, 0, 0, 0], hands: Uint8Array.of(17, 255, 255, 255, 255) }) },
+  ]);
+  await act(async () => render(<ReplayArchive initial={{ match_id: "m", room_id: "000001" }}
+    token="t" back="返回房间" close={vi.fn()} />, document.body));
+  await vi.waitFor(() => expect(button("重新读取收藏与分享状态")).toBeDefined());
+  expect(button("生成分享码")).toBeUndefined();
+  expect(button("播放")).toBeDefined();
+  await act(async () => button("重新读取收藏与分享状态").click());
+  await vi.waitFor(() => expect(button("撤销分享")).toBeDefined());
+  expect(button("取消收藏")).toBeDefined();
+  expect(loadReplay).toHaveBeenCalledTimes(1);
+});
 it("opens history in server order and steps to settlement without live action buttons", async () => {
   vi.mocked(loadHistory).mockResolvedValue([row]);
   vi.mocked(loadReplay).mockResolvedValue([
@@ -63,4 +80,33 @@ it("switches between all seats at the exact frame, including tied timestamps, an
   await act(async () => { button("下一帧").click(); });
   expect(document.querySelector(".playback strong")?.textContent).toContain("南家摸牌");
   expect(document.querySelector('[aria-label="南家手牌"]')?.querySelectorAll("img")).toHaveLength(2);
+});
+
+it("reveals four matching frames and the actor's concealed kong only after opting in", async () => {
+  vi.mocked(loadReplay).mockImplementation(async (_id, _token, _signal, seat = 0) => [
+    { atMs: 0, body: create(S2CDealSchema, { seat, hand: seat === 1 ? Uint8Array.of(18, 18, 18, 18) : Uint8Array.of(17 + seat), wind: 65 }) },
+    { atMs: 1, privateTile: seat === 1 ? 18 : undefined, body: create(S2CGameEventSchema, { seat: 1, turnId: 3, type: ActionType.ACT_GANG_AN }) },
+    { atMs: 3, body: create(S2CSettleSchema, { scores: [0, 0, 0, 0], hands: Uint8Array.of(17, 255, 255, 19, 255, 20, 255) }) },
+  ]);
+  await act(async () => render(<ReplayArchive initial={row} token="t" back="返回" close={vi.fn()} />, document.body));
+  expect(document.querySelectorAll(".hand")).toHaveLength(1);
+  await act(async () => button("全明牌复盘").click());
+  await vi.waitFor(() => expect(document.querySelectorAll(".hand")).toHaveLength(4));
+  expect(document.querySelectorAll(".hand button")).toHaveLength(0);
+  await act(async () => button("下一帧").click());
+  expect(document.querySelector(".xiajia .fulou .mianzi")?.getAttribute("aria-label")).toContain("暗杠 二万");
+  await act(async () => button("单家视角").click());
+  expect(document.querySelectorAll(".hand")).toHaveLength(1);
+  expect(document.querySelector(".xiajia .fulou .mianzi")?.getAttribute("aria-label")).toBe("暗杠");
+});
+it("refuses to combine streams with different actors at the same time", async () => {
+  vi.mocked(loadReplay).mockImplementation(async (_id, _token, _signal, seat = 0) => [
+    { atMs: 0, body: create(S2CDealSchema, { seat, hand: Uint8Array.of(17), wind: 65 }) },
+    { atMs: 1, body: create(S2CGameEventSchema, { seat, turnId: 3, type: ActionType.ACT_DISCARD, tile: 17 }) },
+    { atMs: 3, body: create(S2CSettleSchema, { scores: [0, 0, 0, 0], hands: Uint8Array.of(255, 255, 255, 255) }) },
+  ]);
+  await act(async () => render(<ReplayArchive initial={row} token="t" back="返回" close={vi.fn()} />, document.body));
+  await act(async () => button("全明牌复盘").click());
+  await vi.waitFor(() => expect(document.querySelector("[role=alert]")?.textContent).toContain("不一致"));
+  expect(document.querySelector(".board")).toBeNull();
 });

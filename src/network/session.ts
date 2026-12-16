@@ -24,7 +24,7 @@ export async function authenticate(user: string, pass: string, register: boolean
     }
     if (!reply.ok) {
       logEvent(reply.status >= 500 ? "error" : "warning", "http.failed", { operation: route, code: reply.status });
-      const errors: Record<number, string> = { 400: "账号或密码格式有误", 401: "账号或密码错误", 409: "账号已存在" };
+      const errors: Record<number, string> = { 400: "账号或密码格式有误", 401: "账号或密码错误", 403: "账号已被封禁", 409: "账号已存在" };
       throw new Error(errors[reply.status] ?? "账号服务暂时不可用");
     }
     if (route === "login") {
@@ -114,6 +114,12 @@ export class Session {
       try {
         if (!(data instanceof ArrayBuffer)) throw new Error("收到非二进制消息");
         const frame = decodeFrame(new Uint8Array(data));
+        if (this.status === "online" && frame.cmd === Cmd.S2C_AUTH && frame.code === 1) {
+          this.token = "";
+          this.detach();
+          this.setStatus("expired", "当前登录已失效或账号在其他设备登录");
+          return;
+        }
         if (this.status !== "online") {
           if (!authSeq || frame.cmd !== Cmd.S2C_AUTH || frame.seq !== authSeq) throw new Error("鉴权回包不匹配");
           if (frame.code !== 0) {

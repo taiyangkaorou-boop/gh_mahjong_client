@@ -69,3 +69,22 @@ it("renders concealed-kong animation with four backs and a static label when mot
   expect(document.querySelector(".tile-motion")).toBeNull();
   expect(document.querySelector(".event-cue.animated")).toBeNull();
 });
+
+it("renders server waits, wind rotation and tied final standings", () => {
+  const model = new TableState({ send: vi.fn(() => 1), reconnect: vi.fn() }, vi.fn());
+  const competition = create(pb.CompetitionViewSchema, {
+players: [4n, 2n, 1n, 3n], hand: 16, ranked: true,
+    ranks: [1, 1, 1, 4], totals: [1, 1, 1, -3], standardTwelfths: [28, 28, 28, 0], complete: true
+});
+  model.snapshot = create(pb.S2CGameSnapshotSchema, {
+seat: 0, seats: [{}, {}, {}, {}], wind: 68, competition, turnId: (15 << 16) + 2,
+    waits: [{ tile: 17, discard: 18, remaining: 2, selfDraw: true }, { tile: 19, discard: 18, remaining: 4 }]
+});
+  render(<TableView model={model} />, document.body);
+  expect(document.body.textContent).toContain("第 2 回合");
+  expect(document.body.textContent).toContain("北圈");
+  expect(document.querySelector(".waits")?.textContent).toContain("打二万 听一万 × 2 · 仅自摸共 2 张");
+  render(<Settlement result={create(pb.S2CSettleSchema, { competition })} />, document.body);
+  expect(document.querySelectorAll(".standings .score")).toHaveLength(4);
+  expect(document.body.textContent).toContain("2.33 标准分");
+});

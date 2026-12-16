@@ -52,3 +52,24 @@ it("enables start for the owner only after all four seats are ready", () => {
   model.user.uid = 2n;
   expect(start()).toBeUndefined();
 });
+
+it("selects separate competition and practice modes and accepts an invitation", () => {
+  const network = { send: vi.fn(() => 1), reconnect: vi.fn() };
+  const model = new TableState(network, vi.fn());
+  model.status = "online";
+  model.user = create(pb.S2CAuthSchema, { uid: 8n });
+  model.invitation = create(pb.S2CRoomStateSchema, { inviteHint: "000012", sixteen: true });
+  const draw = () => render(<ClientApp model={model} token="t" login={vi.fn()} logout={vi.fn()} retry={vi.fn()} />, document.body);
+  draw();
+  const click = (label: string) => [...document.querySelectorAll("button")].find(b => b.textContent === label)!.click();
+  click("接受邀请");
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_ROOM_JOIN, { roomId: "000012", acceptSixteen: true });
+  const select = document.querySelector<HTMLSelectElement>(".rooms select")!;
+  select.value = "16";
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  draw();
+  click("创建房间");
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_ROOM_CREATE, { sixteen: true });
+  click("开始练习");
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_PRACTICE_START, { botLevel: 2 });
+});

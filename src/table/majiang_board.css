@@ -40,7 +40,7 @@
 .hand .drawn { margin-left: .8cqw; }
 .hand button:hover { transform: translateY(-.5cqw); }
 .hand button:focus-visible { z-index: 1; }
-.concealed { --tw: 2.15cqw; }
+.concealed, .seat:not(.main) .hand { --tw: 2.15cqw; }
 .tile-back { display: inline-block; border: 1px solid #e5d8aa; border-bottom: 3px solid #b9a679; border-radius: 3px;
   background: repeating-linear-gradient(45deg,#517a68 0 2px,#638a73 2px 4px); }
 .fulou { --tw: 2.3cqw; gap: .65cqw; }
@@ -89,7 +89,7 @@
   .duimian .he { --x: 490; --y: 300; } .shangjia .he { --x: 260; --y: 270; }
   .dapai { --tw: 3.35cqw; } .dapai[data-long] { --tw: 2.95cqw; }
   .xiajia .shoupai { --x: 732; --y: 365; } .shangjia .shoupai { --x: 68; --y: 365; }
-  .duimian .shoupai { --y: 80; } .concealed { --tw: 2.65cqw; }
+  .duimian .shoupai { --y: 80; } .concealed, .seat:not(.main) .hand { --tw: 2.65cqw; }
   .board .main .shoupai { position: relative; left: auto; top: auto; transform: none;
     width: 94%; margin-inline: auto; flex-wrap: wrap; gap: .4rem; --tw: clamp(30px,8cqw,40px); }
   .main .hand { flex-wrap: wrap; gap: 2px; }

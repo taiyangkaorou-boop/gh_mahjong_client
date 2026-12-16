@@ -41,15 +41,19 @@ function OwnHand({ snap, controls, label }: { snap: BoardPosition; controls?: Co
   })}{unknown > 0 && <span class="unknown-hand">{unknown} 张牌值待确认</span>}</div>;
 }
 
-export function Board({ snap, roomId, names, rackStatus, controls, cue, motion, viewerSeat = snap.seat }: {
+export function Board({ snap, roomId, names, rackStatus, controls, cue, motion, viewerSeat = snap.seat, revealed }: {
   snap: BoardPosition; roomId?: string; names?: string[]; rackStatus: string;
   controls?: Controls; cue?: ActiveCue; motion?: boolean; viewerSeat?: number;
+  /** 只有赛后回放能提供四个座位的独立视角。 */
+  revealed?: readonly BoardPosition[];
 }) {
   const ended = snap.phase === 4;
   return <section class="majiang-table rack" aria-label="牌桌">
-    <div class="section-title"><h2>房间 {roomId}</h2><span>第 {snap.turnId} 回合</span></div>
+    <div class="section-title"><h2>房间 {roomId}</h2><span>第 {snap.turnId & 0xffff} 回合</span></div>
     <div class="table-frame"><div class="felt board">
-      {snap.seats.map((view, seat) => {
+      {snap.seats.map((publicView, seat) => {
+        const personal = revealed?.[seat];
+        const view = personal?.seats[seat] ?? publicView;
         const offset = (seat - snap.seat + 4) % 4;
         const own = seat === snap.seat;
         const current = !ended && seat === snap.current;
@@ -62,7 +66,8 @@ export function Board({ snap, roomId, names, rackStatus, controls, cue, motion, 
             {view.flowers.length > 0 && <span class="flowers" aria-label="花牌">花 · {Array.from(view.flowers, tileName).join(" ")}</span>}
           </div>
           <div class="shoupai">
-            {own ? <OwnHand snap={snap} controls={controls} label={seat === viewerSeat ? "我的手牌" : WINDS[seat] + "家手牌"}/> :
+            {own || personal ? <OwnHand snap={personal ?? snap} controls={own ? controls : undefined}
+              label={seat === viewerSeat ? "我的手牌" : WINDS[seat] + "家手牌"} /> :
               <div class="bingpai concealed" aria-hidden="true">{Array.from({ length: Math.min(view.handCount, 14) },
                 (_, i) => <TileBack key={i}/>)}</div>}
             <div class="fulou" aria-label="副露">{view.melds.map((m, i) => <Meld key={i} meld={m}/>)}</div>

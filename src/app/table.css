@@ -124,3 +124,55 @@ input { padding: .75rem; min-width: 0; width: 100%; border: 1px solid #aeb8ab; b
   .seat-list { grid-template-columns: 1fr 1fr; } .match-card { padding: 1.75rem; }
 
 }
+
+/* 计分赛、牌友中心和听牌提示延用大厅的深绿与米白配色。 */
+select { font:inherit; color:var(--pine); background:#fffef8; border:1px solid #93a79a; border-radius:5px; padding:.55rem; }
+.match-card label, .rooms label { display:grid; gap:.4rem; }
+.match-card select { min-width:12rem; }
+.practice-row, .social-row, .community .inline-form, .competition-strip, .waits > div, .archive-tools {
+  display:flex; align-items:center; gap:.75rem; flex-wrap:wrap;
+}
+.practice-row { margin-top:1rem; padding:1.2rem 1.5rem; }
+.practice-row h2, .social-row b { margin-right:auto; }
+.social-row { padding:.75rem; border-bottom:1px solid var(--line); }
+.seat-card small { display:block; margin-top:.25rem; overflow-wrap:anywhere; }
+.community-backdrop { position:fixed; inset:0; z-index:50; background:#092c27a1; display:grid; place-items:center;
+  padding: max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom)); }
+.community { width:min(560px,100%); max-height:100%; overflow:auto; display:grid; gap:1rem;
+  font-size:1rem; text-align:left; overscroll-behavior:contain; outline:none; }
+.community .section-title { margin:0; align-items:center; }
+.community nav { display:flex; gap:4px; flex-wrap:wrap; }
+.community nav button { flex:1; padding:.5rem; white-space:nowrap; }
+.community button[aria-pressed=true], .archive-tools button[aria-pressed=true] { background:var(--pine); color:#fff; }
+.account .community span::before { display:none; }
+.community .inline-form input, .archive-tools input { flex:1; min-width:9rem; }
+.chat-log { padding:.75rem; height:min(35vh,310px); overflow:auto; background:#efefe6; border-radius:6px; }
+.chat-log p { overflow-wrap:anywhere; margin:.25rem 0; line-height:1.6; }
+.chat-log .text-button { margin-left:.5rem; font-size:.8rem; }
+.over-limit { color:var(--red); }
+.rank-list { width:100%; border-collapse:collapse; font-size:.9rem; }
+.rank-list th,.rank-list td { padding: .55rem .3rem; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.own-rank { background:#f4e8c5; font-weight:bold; }
+.competition-strip, .waits { background:#fffef8; border:1px solid var(--line); padding:.6rem .85rem; border-radius:6px; }
+.competition-strip { justify-content:space-between; margin-bottom:.65rem; font-size:.9rem; }
+.waits > div { font-size:.9rem; margin-top:.35rem; }
+.waits span { background:#e6eee5; padding:.2rem .4rem; border-radius:4px; }
+.standings { margin-top:1.5rem; }
+.archive-tools { margin-bottom:.9rem; }
+.share-code { user-select:all; overflow-wrap:anywhere; color:var(--pine); }
+@media (max-width:680px) {
+  header { flex-wrap:wrap; gap:.25rem; }
+  .account { gap:.4rem; justify-content:flex-start; }
+  .community { padding:1rem; min-width:0; }
+  .community nav button { font-size:.85rem; }
+  .practice-row { padding:1rem; gap:.45rem; }
+  .practice-row h2 { width:100%; }
+  .history-row { flex-wrap:wrap; }
+  .history-row > div:first-child { min-width: 9rem; }
+  .standings .score { flex-wrap:wrap; }
+}
+
+.archive-tools .inline-form { display:flex; flex:1; gap:.6rem; min-width:min(100%,16rem); }
+.reveal-toggle { float:right; margin-bottom:.5rem; }
+.reveal-toggle[aria-pressed=true] { color:white; background:var(--pine); }
+.playback .section-title { clear:both; padding-top:.65rem; }

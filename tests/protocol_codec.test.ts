@@ -29,3 +29,14 @@ it("handles empty error bodies and rejects invalid framing and sequence numbers"
     expect(() => encodeRequest(seq, pb.Cmd.C2S_GAME_SYNC, {})).toThrow();
   }
 });
+
+it("preserves signed IDs and the selected mode on extended requests", () => {
+  const uid = 9007199254740993n;
+  const req = fromBinary(pb.EnvelopeSchema, encodeRequest(1, pb.Cmd.C2S_ROOM_INVITE, { uid }));
+  expect(fromBinary(pb.C2SRoomInviteSchema, req.body).uid).toBe(uid);
+  const mode = fromBinary(pb.EnvelopeSchema, encodeRequest(2, pb.Cmd.C2S_MATCH_JOIN, { sixteen: true }));
+  expect(fromBinary(pb.C2SMatchJoinSchema, mode.body).sixteen).toBe(true);
+  const sync = create(pb.S2CFriendSyncSchema, { pending: [{ uid, name: "friend" }] });
+  const body = toBinary(pb.S2CFriendSyncSchema, sync);
+  expect(decodeFrame(toBinary(pb.EnvelopeSchema, create(pb.EnvelopeSchema, { cmd: pb.Cmd.S2C_FRIEND_SYNC, body }))).body).toEqual(sync);
+});

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { loadHistory, loadReplay } from "../src/replay/match_history";
+import { loadHistory, loadReplay, openShare, setFavorite, setShare } from "../src/replay/match_history";
 const signal = new AbortController().signal;
 function response(data: unknown, status = 200) {
   const fetch = vi.fn().mockResolvedValue({ ok: status === 200, status, json: async () => data });
@@ -40,4 +40,25 @@ it("rejects expired sessions, unavailable replays, invalid bytes, types and regr
     response([{ at_ms: 1, envelope: [16, 82] }, bad]);
     await expect(loadReplay("x", "t", signal)).rejects.toThrow("第 2 帧");
   }
+});
+
+it("uses body and header credentials for shared replays and validates generated codes", async () => {
+  const code = "a".repeat(32);
+  const row = { match_id: "one", room_id: "123456", hu_kind: 0, fan: 0, score: 0, seat: 0, shared: true };
+  const open = response(row);
+  const match = await openShare("t", signal, code);
+  expect(open.mock.calls[0][0]).toBe("/v1/shares/open");
+  expect(match.code).toBe(code);
+  const view = response([{ at_ms: 0, envelope: [16, 82] }]);
+  await loadReplay("one", "t", signal, 0, code);
+  expect(view.mock.calls[0][0]).toBe("/v1/replays/one?seat=0");
+  expect(view.mock.calls[0][1].headers["X-Replay-Code"]).toBe(code);
+  const favorite = response({ ok: true });
+  await setFavorite("t", signal, match, true);
+  expect(JSON.parse(favorite.mock.calls[0][1].body)).toEqual({ match_id: "one", favorite: true, code });
+  response({ code });
+  await expect(setShare("t", signal, "one", false)).resolves.toBe(code);
+  response({ code: null });
+  await expect(setShare("t", signal, "one", true)).resolves.toBe("");
+  await expect(openShare("t", signal, "bad")).rejects.toThrow("32 位");
 });

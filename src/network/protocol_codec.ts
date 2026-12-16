@@ -5,6 +5,12 @@ import * as pb from "./generated/gbmj_pb";
 const { Cmd } = pb;
 const requests = {
   [Cmd.C2S_AUTH]: pb.C2SAuthSchema,
+  [Cmd.C2S_CHAT]: pb.C2SChatSchema,
+  [Cmd.C2S_FRIEND_ASK]: pb.C2SFriendAskSchema,
+  [Cmd.C2S_FRIEND_RESP]: pb.C2SFriendRespSchema,
+  [Cmd.C2S_FRIEND_LIST]: pb.C2SFriendListSchema,
+  [Cmd.C2S_ROOM_INVITE]: pb.C2SRoomInviteSchema,
+  [Cmd.C2S_ROOM_KICK]: pb.C2SRoomKickSchema,
   [Cmd.C2S_ROOM_CREATE]: pb.C2SRoomCreateSchema,
   [Cmd.C2S_PRACTICE_START]: pb.C2SPracticeStartSchema,
   [Cmd.C2S_ROOM_JOIN]: pb.C2SRoomJoinSchema,
@@ -32,6 +38,9 @@ function decodeBody({ cmd, body, code }: pb.Envelope) {
   if (code !== 0) return null;
   switch (cmd) {
     case Cmd.S2C_AUTH: return fromBinary(pb.S2CAuthSchema, body);
+    case Cmd.S2C_CHAT: return fromBinary(pb.S2CChatSchema, body);
+    case Cmd.S2C_FRIEND_SYNC: return fromBinary(pb.S2CFriendSyncSchema, body);
+    case Cmd.S2C_ROOM_EXIT: return fromBinary(pb.S2CRoomExitSchema, body);
     case Cmd.S2C_ROOM_STATE: return fromBinary(pb.S2CRoomStateSchema, body);
     case Cmd.S2C_MATCH_STATE: return fromBinary(pb.S2CMatchStateSchema, body);
     case Cmd.S2C_DEAL: return fromBinary(pb.S2CDealSchema, body);
