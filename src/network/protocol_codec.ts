@@ -22,6 +22,11 @@ const requests = {
   [Cmd.C2S_MATCH_CANCEL]: pb.C2SMatchCancelSchema,
   [Cmd.C2S_GAME_SYNC]: pb.C2SGameSyncSchema,
   [Cmd.C2S_ACTION]: pb.C2SActionSchema,
+  [Cmd.C2S_DISSOLVE]: pb.C2SDissolveSchema,
+  [Cmd.C2S_RANKED_JOIN]: pb.C2SRankedJoinSchema,
+  [Cmd.C2S_BOT_DIFFICULTY]: pb.C2SBotDifficultySchema,
+  [Cmd.C2S_ROOM_ADD_BOT]: pb.C2SRoomAddBotSchema,
+  [Cmd.C2S_WATCH]: pb.C2SWatchSchema,
 } as const;
 
 export type RequestCmd = keyof typeof requests;
@@ -47,6 +52,9 @@ function decodeBody({ cmd, body, code }: pb.Envelope) {
     case Cmd.S2C_GAME_EVENT: return fromBinary(pb.S2CGameEventSchema, body);
     case Cmd.S2C_GAME_SNAPSHOT: return fromBinary(pb.S2CGameSnapshotSchema, body);
     case Cmd.S2C_SETTLE: return fromBinary(pb.S2CSettleSchema, body);
+    case Cmd.S2C_DISSOLVE_STATE: return fromBinary(pb.S2CDissolveStateSchema, body);
+    case Cmd.S2C_WATCH_STATE: return fromBinary(pb.S2CWatchStateSchema, body);
+    case Cmd.S2C_WATCH_FRAME: return fromBinary(pb.S2CWatchFrameSchema, body);
     default: return null;
   }
 }

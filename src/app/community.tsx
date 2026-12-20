@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Cmd } from "../network/generated/gbmj_pb";
-import { loadRankings, parseUid, reportPlayer, standardPoints } from "../network/player_services";
-import type { RankRow } from "../network/player_services";
+import { loadRankings, loadRating, loadSeriesDetail, loadSeriesHistory, loadStats, matchModeLabel, parseUid, reportPlayer, standardPoints, tierLabel } from "../network/player_services";
+import type { PlayerRating, PlayerStats, RankRow, SeriesDetail, SeriesSummary } from "../network/player_services";
 import type { TableState } from "../state/table_state";
 
 type Props = { model: TableState; token: string };
-const pages = ["好友", "聊天", "排行榜", "举报"] as const;
+const pages = ["好友", "聊天", "排行榜", "战绩统计", "举报"] as const;
 type Page = typeof pages[number];
 
 function Friends({ model }: { model: TableState }) {
@@ -94,6 +94,86 @@ function Rankings({ model, token }: Props) {
   </>;
 }
 
+function pct(value: number) {
+  return (value * 100).toFixed(1) + "%";
+}
+
+function PersonalStats({ token }: { token: string }) {
+  const [stats, setStats] = useState<PlayerStats>();
+  const [rating, setRating] = useState<PlayerRating>();
+  const [series, setSeries] = useState<SeriesSummary[]>();
+  const [detail, setDetail] = useState<SeriesDetail>();
+  const [detailLoading, setDetailLoading] = useState("");
+  const [error, setError] = useState("");
+  const detailAbort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.all([
+      loadStats(token, controller.signal),
+      loadRating(token, controller.signal),
+      loadSeriesHistory(token, controller.signal),
+    ]).then(([s, r, list]) => {
+      if (controller.signal.aborted) return;
+      setStats(s); setRating(r); setSeries(list);
+    }).catch(err => { if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "读取失败"); });
+    return () => { controller.abort(); detailAbort.current?.abort(); };
+  }, [token]);
+  async function openSeries(id: string) {
+    if (detail?.series_id === id) { setDetail(undefined); return; }
+    detailAbort.current?.abort();
+    const controller = new AbortController();
+    detailAbort.current = controller;
+    setDetailLoading(id);
+    try {
+      const next = await loadSeriesDetail(token, controller.signal, id);
+      if (!controller.signal.aborted) setDetail(next);
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "读取详情失败");
+    } finally {
+      if (!controller.signal.aborted) setDetailLoading("");
+    }
+  }
+  if (error) return <p role="alert">{error}</p>;
+  if (!stats || !rating || !series) return <p role="status">读取中…</p>;
+  const o = stats.overall;
+  return <>
+    <div class="stats-summary">
+      <div class="stats-card"><small>排位积分</small><strong>{rating.rating} · {tierLabel(rating.tier)}</strong><small>已完赛 {rating.rated_series} 场</small></div>
+      <div class="stats-card"><small>总盘数 / 和牌率</small><strong>{o.hands} 盘 · {pct(o.win_rate)}</strong><small>点炮率 {pct(o.deal_in_rate)}</small></div>
+      <div class="stats-card"><small>自摸占比 / 最高番</small><strong>{pct(o.self_draw_share)} · {o.max_winning_fan} 番</strong><small>均番 {o.average_winning_fan.toFixed(1)}</small></div>
+      <div class="stats-card"><small>完赛 / 第一名</small><strong>{stats.completed_series} / {stats.first_places}</strong><small>夺冠率 {pct(stats.series_win_rate)}</small></div>
+    </div>
+    {stats.by_mode.length > 0 && <table class="rank-list">
+      <thead><tr><th>玩法</th><th>盘数</th><th>和牌</th><th>自摸</th><th>放铳</th><th>总分</th></tr></thead>
+      <tbody>{stats.by_mode.map((m, i) => <tr key={m.mode ?? i}>
+        <td>{matchModeLabel(m.mode)}</td><td>{m.hands}</td><td>{m.wins}</td><td>{m.self_draws}</td><td>{m.dealt_in}</td><td>{m.total_score}</td>
+      </tr>)}</tbody>
+    </table>}
+    {rating.recent.length > 0 && <>
+      <small>最近排位积分变动（最多 20 场）</small>
+      <table class="rank-list">
+        <thead><tr><th>名次</th><th>变动前</th><th>变化</th><th>变动后</th></tr></thead>
+        <tbody>{rating.recent.map(r => <tr key={r.series_id}>
+          <td>第 {r.place} 名</td><td>{r.before}</td><td>{r.delta > 0 ? "+" : ""}{r.delta}</td><td>{r.after}</td>
+        </tr>)}</tbody>
+      </table>
+    </>}
+    {series.length > 0 ? <>
+      <small>最近比赛（点击查看各盘）</small>
+      {series.map(s => <div key={s.series_id}>
+        <div class="social-row">
+          <b>{s.ranked ? "计分赛" : "好友赛"} · {s.completed_hands}/{s.total_hands} 局{s.dissolved ? " · 已解散" : s.finished ? " · 已完赛" : ""}</b>
+          <button class="text-button" disabled={detailLoading === s.series_id} onClick={() => void openSeries(s.series_id)}>
+            {detail?.series_id === s.series_id ? "收起" : "详情"}</button>
+        </div>
+        {detail?.series_id === s.series_id && <div class="series-detail">
+          {detail.hands.map(h => <div key={h.match_id}>第 {h.hand_no} 盘 · 得分 {h.scores.map(x => (x > 0 ? "+" : "") + x).join(" / ")}</div>)}
+        </div>}
+      </div>)}
+    </> : <p>暂无已归档的比赛记录。</p>}
+  </>;
+}
+
 function ReportForm({ model, token, initial }: Props & { initial: string }) {
   const [id, setId] = useState(initial);
   const [reason, setReason] = useState("");
@@ -156,7 +236,9 @@ export function Community({ model, token }: Props) {
         {model.notice && <p role="status">{model.notice}</p>}
         {page === "好友" ? <Friends model={model} /> : page === "聊天" ?
           <Chat model={model} report={uid => { setTarget(String(uid)); setPage("举报"); }} /> :
-          page === "排行榜" ? <Rankings model={model} token={token} /> : <ReportForm model={model} token={token} initial={target} />}
+          page === "排行榜" ? <Rankings model={model} token={token} /> :
+          page === "战绩统计" ? <PersonalStats token={token} /> :
+          <ReportForm model={model} token={token} initial={target} />}
       </div>
     </div>}
   </>;

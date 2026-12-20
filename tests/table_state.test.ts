@@ -172,3 +172,86 @@ it("freezes actions during recovery, forbids ranked chat and preserves intermiss
   expect(state.nextHandDeadline).toBe(10000);
   expect(state.sendChat("b", true)).toBe(true);
 });
+
+it("manages dissolve voting lifecycle, ranked queue state, bot difficulty and watch frames", () => {
+  const { state, network, room, push } = setup();
+  room.competition = create(pb.CompetitionViewSchema, { hand: 1, totalHands: 4, ranked: true });
+  push(room, pb.Cmd.S2C_ROOM_STATE);
+  state.isPlaying = true;
+
+  state.requestDissolve();
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_DISSOLVE, { agree: true });
+  const vote = create(pb.S2CDissolveStateSchema, {
+    voteId: "vote1", roomId: room.roomId, proposer: 10n, eligible: [10n, 20n], agreed: [10n],
+    status: pb.DissolveStatus.PENDING, remainingMs: 60000,
+  });
+  push(vote, pb.Cmd.S2C_DISSOLVE_STATE);
+  expect(state.canVoteDissolve).toBe(true);
+  state.respondDissolve(true);
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_DISSOLVE, { voteId: "vote1", agree: true });
+
+  push({ ...vote, roomId: "other9", status: pb.DissolveStatus.REJECTED }, pb.Cmd.S2C_DISSOLVE_STATE);
+  expect(state.dissolve?.voteId).toBe("vote1");
+  push({ ...vote, agreed: [10n, 20n], status: pb.DissolveStatus.PASSED, remainingMs: 0 }, pb.Cmd.S2C_DISSOLVE_STATE);
+  push(create(pb.S2CRoomExitSchema, { roomId: room.roomId }), pb.Cmd.S2C_ROOM_EXIT);
+  expect(state.room).toBeUndefined();
+  expect(state.notice).toBe("牌桌已协商解散");
+
+  state.joinRanked(8);
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_RANKED_JOIN, { totalHands: 8 });
+  push(create(pb.S2CMatchStateSchema, { queued: true, ranked: true, totalHands: 8 }), pb.Cmd.S2C_MATCH_STATE);
+  expect(state.queuedRanked).toBe(true);
+  expect(state.queuedTotalHands).toBe(8);
+
+  state.watchRoom(pb.WatchMode.DELAYED, "123456");
+  expect(network.send).toHaveBeenLastCalledWith(pb.Cmd.C2S_WATCH, { mode: pb.WatchMode.DELAYED, roomId: "123456" });
+  push(create(pb.S2CWatchStateSchema, { mode: pb.WatchMode.DELAYED, delayMs: 15000, roomId: "123456" }), pb.Cmd.S2C_WATCH_STATE);
+  expect(state.isWatching).toBe(true);
+  push(create(pb.S2CWatchFrameSchema, { roomId: "123456", revision: 5n }), pb.Cmd.S2C_WATCH_FRAME);
+  push(create(pb.S2CWatchFrameSchema, { roomId: "123456", revision: 3n }), pb.Cmd.S2C_WATCH_FRAME);
+  expect(state.watchFrame?.revision).toBe(5n);
+  push(create(pb.S2CWatchStateSchema, { mode: pb.WatchMode.OFF }), pb.Cmd.S2C_WATCH_STATE);
+  expect(state.isWatching).toBe(false);
+  expect(state.watchFrame).toBeUndefined();
+});
+
+it("locks chat while delayed watching, leaves room on lobby watch exit and handles room exit", () => {
+  const { state, network, push } = setup();
+  push(create(pb.S2CRoomExitSchema, { roomId: "000123" }), pb.Cmd.S2C_ROOM_EXIT);
+  expect(state.room).toBeUndefined();
+
+  push(create(pb.S2CWatchStateSchema, { mode: pb.WatchMode.DELAYED, delayMs: 15000, roomId: "654321" }), pb.Cmd.S2C_WATCH_STATE);
+  expect(state.chatLocked).toBe(true);
+  network.send.mockClear();
+  state.stopWatching();
+  expect(network.send.mock.calls).toEqual([
+    [pb.Cmd.C2S_WATCH, { mode: pb.WatchMode.OFF, roomId: "" }],
+    [pb.Cmd.C2S_ROOM_LEAVE, {}],
+    [pb.Cmd.C2S_MATCH_CANCEL, {}],
+  ]);
+
+  push(create(pb.S2CWatchFrameSchema, { roomId: "654321", revision: 2n }), pb.Cmd.S2C_WATCH_FRAME);
+  push(create(pb.S2CRoomExitSchema, { roomId: "654321" }), pb.Cmd.S2C_ROOM_EXIT);
+  expect(state.watchState).toBeUndefined();
+  expect(state.watchFrame).toBeUndefined();
+});
+
+it("captures settledSnapshot and winning tile for both discard-win and self-draw and clears on deal", () => {
+  const { state, push, snap } = setup();
+  const s = snap(4, 1);
+  push(create(pb.S2CSettleSchema, { winner: 1, huKind: 2, scores: [-8, 24, -8, -8] }), pb.Cmd.S2C_SETTLE);
+  expect(state.settledSnapshot).toBe(s);
+  expect(state.settledTile).toBe(s.offeredTile);
+
+  push(create(pb.S2CDealSchema, { seat: 1, turnId: 1 }), pb.Cmd.S2C_DEAL);
+  expect(state.settledSnapshot).toBeUndefined();
+  expect(state.settledTile).toBe(0);
+
+  push(create(pb.S2CGameEventSchema, { turnId: 2, type: pb.ActionType.ACT_DRAW, seat: 1, tile: 35 }), pb.Cmd.S2C_GAME_EVENT);
+  push(create(pb.S2CSettleSchema, { winner: 1, huKind: 1, scores: [-8, 24, -8, -8] }), pb.Cmd.S2C_SETTLE);
+  expect(state.settledTile).toBe(35);
+
+  push(create(pb.S2CRoomExitSchema, { roomId: "000123" }), pb.Cmd.S2C_ROOM_EXIT);
+  expect(state.settledSnapshot).toBeUndefined();
+  expect(state.settledTile).toBe(0);
+});

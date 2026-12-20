@@ -110,3 +110,31 @@ it("refuses to combine streams with different actors at the same time", async ()
   await vi.waitFor(() => expect(document.querySelector("[role=alert]")?.textContent).toContain("不一致"));
   expect(document.querySelector(".board")).toBeNull();
 });
+
+it("displays dynamic total_hands, mode label and dissolved state in history rows", async () => {
+  vi.mocked(loadHistory).mockResolvedValue([{
+    ...row, mode: 5, hand: 3, total_hands: 4, ranked: true, total: 12, placement: 1, dissolved: true,
+  }]);
+  await act(async () => render(<ReplayArchive back="返回大厅" token="t" close={vi.fn()} />, document.body));
+  await vi.waitFor(() => expect(document.body.textContent).toContain("第 3 / 4 局"));
+  expect(document.body.textContent).toContain("计分赛");
+  expect(document.body.textContent).toContain("已解散");
+});
+
+it("hydrates total_hands from /v1/series when match history omits it", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => ({
+    ok: url.endsWith("/series"),
+    status: url.endsWith("/series") ? 200 : 404,
+    json: async () => [{
+      series_id: "s4", room_id: "001234", ranked: true, total_hands: 4, completed_hands: 3,
+      finished: false, dissolved: true, players: [1, 2, 3, 4], totals: [12, -4, -4, -4],
+      ranks: [1, 2, 2, 2], table_points_x12: null,
+    }],
+  })));
+  vi.mocked(loadHistory).mockResolvedValue([{
+    ...row, competition_id: "s4", mode: 5, hand: 3, ranked: true, total: 12, placement: 1, dissolved: true,
+  }]);
+  await act(async () => render(<ReplayArchive back="返回大厅" token="t" close={vi.fn()} />, document.body));
+  await vi.waitFor(() => expect(document.body.textContent).toContain("第 3 / 4 局"));
+  vi.unstubAllGlobals();
+});

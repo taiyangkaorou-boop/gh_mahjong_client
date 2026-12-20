@@ -1,5 +1,5 @@
-import { ActionType, Cmd } from "../network/generated/gbmj_pb";
-import type { C2SAction, S2CAuth, S2CRoomState, S2CGameSnapshot, S2CSettle, S2CFriendSync } from "../network/generated/gbmj_pb";
+import { ActionType, Cmd, DissolveStatus, WatchMode } from "../network/generated/gbmj_pb";
+import type { C2SAction, S2CAuth, S2CDissolveState, S2CRoomState, S2CGameSnapshot, S2CSettle, S2CFriendSync, S2CWatchFrame, S2CWatchState } from "../network/generated/gbmj_pb";
 import type { RequestBody, ServerFrame } from "../network/protocol_codec";
 import type { LinkStatus, Session } from "../network/session";
 import type { AnimationQueue } from "../animation/animation_queue";
@@ -7,7 +7,8 @@ import { logEvent } from "../diagnostics/client_log";
 
 type RoomCommand = Cmd.C2S_ROOM_CREATE | Cmd.C2S_ROOM_JOIN | Cmd.C2S_ROOM_SIT | Cmd.C2S_ROOM_READY |
   Cmd.C2S_ROOM_INVITE | Cmd.C2S_ROOM_KICK | Cmd.C2S_FRIEND_ASK | Cmd.C2S_FRIEND_LIST | Cmd.C2S_FRIEND_RESP | Cmd.C2S_CHAT |
-  Cmd.C2S_ROOM_START | Cmd.C2S_ROOM_LEAVE | Cmd.C2S_MATCH_JOIN | Cmd.C2S_MATCH_CANCEL | Cmd.C2S_PRACTICE_START;
+  Cmd.C2S_ROOM_START | Cmd.C2S_ROOM_LEAVE | Cmd.C2S_MATCH_JOIN | Cmd.C2S_MATCH_CANCEL | Cmd.C2S_PRACTICE_START |
+  Cmd.C2S_DISSOLVE | Cmd.C2S_RANKED_JOIN | Cmd.C2S_BOT_DIFFICULTY | Cmd.C2S_ROOM_ADD_BOT | Cmd.C2S_WATCH;
 
 const ERROR_LABELS = ["", "登录已失效", "请求过于频繁", "没有操作权限", "房间不存在",
   "当前状态无法执行此操作", "操作无效", "座位或房间已满", "请求已重复"];
@@ -19,17 +20,27 @@ export class TableState {
   user?: S2CAuth;
   room?: S2CRoomState;
   snapshot?: S2CGameSnapshot;
+  settledSnapshot?: S2CGameSnapshot;
+  settledTile = 0;
   settlement?: S2CSettle;
   friends?: S2CFriendSync;
   invitation?: S2CRoomState;
   messages: { uid: bigint; name: string; roomId: string; text: string }[] = [];
   queuedSixteen = false;
+  queuedRanked = false;
+  queuedTotalHands = 0;
+  dissolve?: S2CDissolveState;
+  dissolveDeadline = 0;
+  watchState?: S2CWatchState;
+  watchFrame?: S2CWatchFrame;
   recoveryDeadline = 0;
   nextHandDeadline = 0;
   isQueued = false;
   isPlaying = false;
   deadline = 0;
   private turnFloor = 0;
+  private lastOfferedTile = 0;
+  private lastDrawnTile = 0;
   private syncSeq = 0;
   private retiredSyncSeq = 0;
   private leaveCheckSeq = 0;
@@ -43,8 +54,62 @@ export class TableState {
 
   get seat() { return this.room?.seats.findIndex((s) => s.uid === this.user?.uid) ?? -1; }
   get isLeaving() { return this.leaveCheckSeq !== 0; }
-  get chatLocked() { return !!(this.isPlaying && this.room?.competition?.ranked); }
+  get isWatching() { return !!this.watchState && this.watchState.mode !== WatchMode.OFF; }
+  get isSpectator() { return !!this.room && this.seat < 0; }
+  get canDissolve() {
+    return !!(this.room && this.seat >= 0 && (this.isPlaying || this.betweenHands) &&
+      !this.room.recoveryMs && !this.snapshot?.recoveryMs);
+  }
+  get canVoteDissolve() {
+    return !!(this.dissolve && this.dissolve.status === DissolveStatus.PENDING &&
+      this.user && this.dissolve.eligible.includes(this.user.uid) &&
+      !this.dissolve.agreed.includes(this.user.uid));
+  }
+  get chatLocked() {
+    return !!(this.isPlaying && this.room?.competition?.ranked) ||
+      this.watchState?.mode === WatchMode.DELAYED ||
+      (this.isSpectator && !!this.room?.competition?.ranked);
+  }
   get betweenHands() { return !!this.room?.competition && !this.room.competition.complete && this.room.phase === 0; }
+  requestDissolve() {
+    if (!this.canDissolve || this.dissolve?.status === DissolveStatus.PENDING) return;
+    this.roomCommand(Cmd.C2S_DISSOLVE, { agree: true });
+  }
+  respondDissolve(agree: boolean) {
+    if (!this.canVoteDissolve || !this.dissolve) return;
+    this.roomCommand(Cmd.C2S_DISSOLVE, { voteId: this.dissolve.voteId, agree });
+  }
+  setBotDifficulty(level: number) {
+    if (!this.room || this.room.owner !== this.user?.uid || this.room.phase !== 0 || this.betweenHands || this.room.sixteen) return;
+    if (!Number.isInteger(level) || level < 0 || level > 3) return;
+    this.roomCommand(Cmd.C2S_BOT_DIFFICULTY, { level });
+  }
+  addBot(seat: number) {
+    if (!this.room || this.room.owner !== this.user?.uid || this.room.phase !== 0 || this.betweenHands || this.room.sixteen) return;
+    if (!Number.isInteger(seat) || seat < 0 || seat > 3 || this.room.seats[seat]?.uid !== 0n) return;
+    this.roomCommand(Cmd.C2S_ROOM_ADD_BOT, { seat, fillAll: false, botLevel: this.room.botLevel });
+  }
+  fillBots() {
+    if (!this.room || this.room.owner !== this.user?.uid || this.room.phase !== 0 || this.betweenHands || this.room.sixteen) return;
+    if (!this.room.seats.some(s => s.uid === 0n)) return;
+    this.roomCommand(Cmd.C2S_ROOM_ADD_BOT, { seat: 0, fillAll: true, botLevel: this.room.botLevel });
+  }
+  joinRanked(totalHands: 4 | 8 | 16) {
+    if (this.room || this.isQueued) return;
+    this.roomCommand(Cmd.C2S_RANKED_JOIN, { totalHands });
+  }
+  watchRoom(mode: WatchMode, roomId = "") {
+    const trimmed = roomId.trim();
+    if (mode !== WatchMode.OFF && !this.room && !/^\d{6}$/.test(trimmed)) return;
+    this.roomCommand(Cmd.C2S_WATCH, { mode, roomId: trimmed });
+  }
+  stopWatching() {
+    this.roomCommand(Cmd.C2S_WATCH, { mode: WatchMode.OFF, roomId: "" });
+    // 从大厅直接带房号观战时没有房间快照；服务端退订不会自动退房，需补发离房释放成员状态。
+    if (!this.room) {
+      this.roomCommand(Cmd.C2S_ROOM_LEAVE, {});
+    }
+  }
   dismissInvitation() { this.invitation = undefined; this.notice = ""; this.changed(); }
   sendChat(value: string, roomOnly: boolean) {
     const text = new TextEncoder().encode(value.trim());
@@ -77,6 +142,8 @@ export class TableState {
       this.friends = this.invitation = undefined;
       this.messages = [];
       this.queuedSixteen = false;
+      this.queuedRanked = false;
+      this.queuedTotalHands = 0;
       this.isQueued = false;
     }
     this.status = status;
@@ -149,15 +216,36 @@ export class TableState {
           break;
         }
         case "gbmj.S2CRoomExit":
-          if (body.roomId === this.room?.roomId) {
+          if (body.roomId === this.room?.roomId || body.roomId === this.watchState?.roomId) {
+            const dissolved = this.dissolve?.status === DissolveStatus.PASSED;
             this.resetRoom();
-            this.notice = body.kicked ? "房主已将你移出房间" : "房主已解散房间";
+            this.notice = dissolved ? "牌桌已协商解散" : body.kicked ? "房主已将你移出房间" : "房主已解散房间";
+          }
+          break;
+        case "gbmj.S2CDissolveState":
+          if (body.roomId && this.room && body.roomId !== this.room.roomId) break;
+          this.applyDissolve(body);
+          break;
+        case "gbmj.S2CWatchState":
+          if (body.mode === WatchMode.OFF) {
+            this.watchState = undefined;
+            this.watchFrame = undefined;
+          } else {
+            this.watchState = body;
+          }
+          break;
+        case "gbmj.S2CWatchFrame":
+          if (body.roomId && this.room && body.roomId !== this.room.roomId) break;
+          if (!this.watchFrame || body.revision >= this.watchFrame.revision) {
+            this.watchFrame = body;
           }
           break;
         case "gbmj.S2CMatchState":
           if (seq && seq === this.leaveCheckSeq && !body.queued) this.resetRoom();
           this.isQueued = body.queued;
           this.queuedSixteen = body.queued && body.sixteen;
+          this.queuedRanked = body.queued && body.ranked;
+          this.queuedTotalHands = body.queued ? (body.totalHands || (body.sixteen ? 16 : 1)) : 0;
           break;
         case "gbmj.S2CRoomState":
           if (body.inviteHint) { this.invitation = body; break; }
@@ -171,6 +259,15 @@ export class TableState {
           this.nextHandDeadline = body.nextHandMs ? this.now() + body.nextHandMs : 0;
           this.recoveryDeadline = body.recoveryMs ? this.now() + body.recoveryMs : 0;
           this.isQueued = false;
+          this.queuedSixteen = false;
+          this.queuedRanked = false;
+          this.queuedTotalHands = 0;
+          if (body.dissolve) {
+            this.applyDissolve(body.dissolve);
+          } else if (this.dissolve?.status === DissolveStatus.PENDING) {
+            this.dissolve = undefined;
+            this.dissolveDeadline = 0;
+          }
           if (body.phase === 0) {
             if (this.isPlaying) this.effects?.reset();
             this.endRound();
@@ -183,11 +280,20 @@ export class TableState {
           this.effects?.reset();
           this.isPlaying = true;
           this.settlement = undefined;
+          this.settledSnapshot = undefined;
+          this.settledTile = 0;
+          this.lastOfferedTile = 0;
+          this.lastDrawnTile = 0;
           this.turnFloor = Math.max(this.turnFloor, body.turnId);
           this.requestSnapshot();
           break;
         case "gbmj.S2CGameEvent":
           if (!this.isPlaying || body.turnId < this.turnFloor) break;
+          if (body.type === ActionType.ACT_DISCARD || body.type === ActionType.ACT_GANG_JIA) {
+            this.lastOfferedTile = body.tile;
+          } else if (body.type === ActionType.ACT_DRAW && body.seat === this.seat && body.tile) {
+            this.lastDrawnTile = body.tile;
+          }
           this.turnFloor = body.turnId;
           this.effects?.stage(body);
           this.requestSnapshot();
@@ -207,15 +313,26 @@ export class TableState {
           this.deadline = this.now() + body.waitMs;
           this.effects?.confirm();
           break;
-        case "gbmj.S2CSettle":
+        case "gbmj.S2CSettle": {
           if (!this.room) break;
           logEvent("info","round.settle", context);
+          const snap = this.snapshot;
+          this.settledSnapshot = snap;
+          if (body.huKind === 2 || body.huKind === 3) {
+            this.settledTile = snap?.offeredTile || this.lastOfferedTile || 0;
+          } else if (body.huKind === 1) {
+            this.settledTile = (snap && body.winner === snap.seat ? snap.drawnTile : 0) ||
+              (body.winner === this.seat ? this.lastDrawnTile : 0);
+          } else {
+            this.settledTile = 0;
+          }
           this.endRound();
           this.settlement = body;
           // The board has closed. Old draw/discard cues no longer have a live seat to animate.
           this.effects?.reset();
           this.effects?.confirm(body);
           break;
+        }
       }
     }
     this.changed();
@@ -248,12 +365,37 @@ export class TableState {
     if (!this.leaveCheckSeq) clearTimeout(this.timer);
   }
 
+  private applyDissolve(state: S2CDissolveState) {
+    this.dissolve = state;
+    if (state.status === DissolveStatus.PENDING) {
+      this.dissolveDeadline = state.remainingMs ? this.now() + state.remainingMs : 0;
+      return;
+    }
+    this.dissolveDeadline = 0;
+    const labels: Partial<Record<DissolveStatus, string>> = {
+      [DissolveStatus.PASSED]: "牌桌已协商解散",
+      [DissolveStatus.REJECTED]: "解散投票被拒绝",
+      [DissolveStatus.EXPIRED]: "解散投票已超时",
+      [DissolveStatus.CANCELLED]: "解散投票已取消",
+    };
+    const label = labels[state.status];
+    if (label) this.notice = label;
+  }
+
   private resetRoom() {
     this.effects?.reset();
     this.leaveCheckSeq = 0;
     this.practiceSeq = 0;
     this.endRound();
     this.room = this.settlement = undefined;
+    this.settledSnapshot = undefined;
+    this.settledTile = 0;
+    this.lastOfferedTile = 0;
+    this.lastDrawnTile = 0;
+    this.dissolve = undefined;
+    this.dissolveDeadline = 0;
+    this.watchState = undefined;
+    this.watchFrame = undefined;
     this.recoveryDeadline = this.nextHandDeadline = 0;
     this.messages = this.messages.filter(m => !m.roomId);
   }

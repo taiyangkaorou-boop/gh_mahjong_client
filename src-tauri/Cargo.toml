@@ -1,6 +1,6 @@
 [package]
 name = "gb-mahjong"
-version = "0.2.0"
+version = "0.3.1"
 description = "Chinese Official Mahjong client"
 edition = "2024"
 rust-version = "1.94"

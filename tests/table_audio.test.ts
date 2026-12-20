@@ -40,3 +40,45 @@ it("synthesizes only enabled cues after activation and stops active voices on di
   expect(close).toHaveBeenCalledTimes(1);
   expect(tones.every(t => t.stop.mock.calls.length === 2)).toBe(true);
 });
+
+it("plays procedural foley buffers and MIT call voices when enabled and stops them on silence", () => {
+  const sources: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[] = [];
+  const clips: { src: string; volume: number; play: ReturnType<typeof vi.fn>; pause: ReturnType<typeof vi.fn> }[] = [];
+  class FoleyContext {
+    state = "running"; currentTime = 0; destination = {}; close = vi.fn().mockResolvedValue(undefined);
+    createBuffer(_ch: number, len: number) {
+      const data = new Float32Array(len);
+      return { getChannelData: () => data };
+    }
+    createBufferSource() {
+      const src = { buffer: null, connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null };
+      sources.push(src); return src;
+    }
+    createGain() { return { connect: vi.fn(), disconnect: vi.fn(), gain: { value: 1 } }; }
+  }
+  class MockAudio {
+    volume = 1; currentTime = 0;
+    play = vi.fn().mockResolvedValue(undefined);
+    pause = vi.fn();
+    addEventListener = vi.fn();
+    constructor(public src: string) { clips.push(this); }
+  }
+  vi.stubGlobal("AudioContext", FoleyContext);
+  vi.stubGlobal("Audio", MockAudio);
+  localStorage.setItem("gbmj.table.appearance", JSON.stringify({ theme: "auto", tileStyle: "red", voice: "male" }));
+
+  const audio = new TableAudio(), prefs = { sound: true, motion: true, volume: 80 };
+  audio.unlock();
+  audio.play(create(S2CGameEventSchema, { type: 4 }), prefs);
+  audio.play(create(S2CSettleSchema, { huKind: 1 }), prefs);
+  expect(sources).toHaveLength(2);
+  expect(clips.map(c => c.src)).toEqual(["/voice/male/peng.m4a", "/voice/male/zimo.m4a"]);
+
+  localStorage.setItem("gbmj.table.appearance", JSON.stringify({ theme: "auto", tileStyle: "red", voice: "off" }));
+  audio.play(create(S2CGameEventSchema, { type: 4 }), prefs);
+  expect(clips).toHaveLength(2);
+
+  audio.silence();
+  expect(sources.every(s => s.stop.mock.calls.length === 1)).toBe(true);
+  expect(clips.every(c => c.pause.mock.calls.length === 1)).toBe(true);
+});

@@ -6,6 +6,7 @@ import { AnimationQueue } from "../animation/animation_queue";
 import { readPreferences, savePreferences, TableAudio } from "../audio/table_audio";
 import type { TablePreferences } from "../audio/table_audio";
 import { TableSettings } from "./table_settings";
+import { applyAppearance, readAppearance } from "./table_theme";
 import "./table.css";
 import { logEvent } from "../diagnostics/client_log";
 
@@ -72,4 +73,5 @@ if (import.meta.hot) import.meta.hot.dispose(() => {
   dispose();
 });
 logEvent("info","app.start");
+applyAppearance(readAppearance());
 restore();

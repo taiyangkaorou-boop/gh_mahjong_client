@@ -6,7 +6,7 @@ import type { MatchRef, MatchSummary } from "./match_history";
 import { buildTimeline } from "./replay_timeline";
 import type { ReplayStep } from "./replay_timeline";
 import { ArchiveSearch, ArchiveActions } from "./archive_tools";
-import { standardPoints } from "../network/player_services";
+import { competitionTotalHands, loadSeriesHistory, matchModeLabel, standardPoints } from "../network/player_services";
 import { PlaybackClock } from "./playback_clock";
 
 // 不同座位的摸牌、暗杠牌值有意不同，核对同一动作、座位和序号后才允许合并。
@@ -56,6 +56,15 @@ function Player({ initial, match, token }: { initial: ReplayStep[]; match: Match
     return () => controller.abort();
   }, [ready, all, views, match, token, seat, initial, attempt]);
   const index = clock.index, step = steps?.[index];
+  const prevStep = index > 0 ? steps?.[index - 1] : undefined;
+  const winTile = step?.body.$typeName === "gbmj.S2CSettle"
+    ? (step.body.huKind === 2 || step.body.huKind === 3
+      ? (prevStep?.position.offeredTile ?? 0)
+      : step.body.huKind === 1
+        ? (views.get(step.body.winner)?.[index - 1]?.position.drawnTile ??
+          (step.body.winner === seat ? prevStep?.position.drawnTile : 0) ?? 0)
+        : 0)
+    : 0;
   const revealed = all && ready ? [0, 1, 2, 3].map(s => views.get(s)![index].position) : undefined;
   const event = all && step?.body.$typeName === "gbmj.S2CGameEvent" ?
     views.get(step.body.seat)?.[index].body : step?.body;
@@ -88,7 +97,7 @@ function Player({ initial, match, token }: { initial: ReplayStep[]; match: Match
         <p role="status">正在读取{all ? "四" : WINDS[seat]}家回放…</p>)}
     </div>
     {step && <Board snap={step.position} roomId={match.room_id} viewerSeat={match.shared ? -1 : own} revealed={revealed} rackStatus={all ? "四家全明牌" : WINDS[seat] + "家回放视角"} />}
-    {step?.body.$typeName === "gbmj.S2CSettle" && <Settlement result={step.body}/>}
+    {step?.body.$typeName === "gbmj.S2CSettle" && <Settlement result={step.body} seats={step.position.seats} winningTile={winTile}/>}
   </>;
 }
 
@@ -102,10 +111,26 @@ function ArchiveContent({ token, match, open, favorites }: { token: string; favo
     const controller = new AbortController();
     async function load() {
       try {
-        const result: Loaded = match ? { kind: "replay",
-          steps: buildTimeline(await loadReplay(match.match_id, token, controller.signal, undefined, match.code), match)
-        } :
-          { kind: "history", rows: await loadHistory(token, controller.signal, favorites) };
+        let result: Loaded;
+        if (match) {
+          result = {
+            kind: "replay",
+            steps: buildTimeline(await loadReplay(match.match_id, token, controller.signal, undefined, match.code), match),
+          };
+        } else {
+          const [rows, seriesList] = await Promise.all([
+            loadHistory(token, controller.signal, favorites),
+            favorites ? Promise.resolve([]) : loadSeriesHistory(token, controller.signal).catch(() => []),
+          ]);
+          const totalBySeries = new Map(seriesList.map(s => [s.series_id, s.total_hands]));
+          result = {
+            kind: "history",
+            rows: rows.map(r => r.total_hands || !r.competition_id ? r : {
+              ...r,
+              total_hands: totalBySeries.get(r.competition_id),
+            }),
+          };
+        }
         if (!controller.signal.aborted) setLoaded(result);
       } catch (err) {
         if (!controller.signal.aborted) setLoaded({ kind: "error", message: err instanceof Error ? err.message : "加载失败" });
@@ -120,8 +145,8 @@ function ArchiveContent({ token, match, open, favorites }: { token: string; favo
   if (loaded.kind === "replay") return <Player initial={loaded.steps} match={match!} token={token}/>;
   return <div class="panel history">{loaded.rows.length ? loaded.rows.map(row =>
     <div class="history-row" key={row.match_id}><div><strong>房间 {row.room_id}</strong>
-      <small>{row.shared ? "分享牌谱" : WINDS[row.seat] + "家"} · {HU_KINDS[row.hu_kind] ?? "结算"} · {row.fan} 番{row.favorite && " · 已收藏"}</small>
-      {row.hand && <small>{row.ranked ? "计分赛" : "好友赛"} · 第 {row.hand} / 16 局
+      <small>{row.shared ? "分享牌谱" : WINDS[row.seat] + "家"}{row.mode ? " · " + matchModeLabel(row.mode) : ""} · {HU_KINDS[row.hu_kind] ?? "结算"} · {row.fan} 番{row.favorite && " · 已收藏"}{row.dissolved && " · 已解散"}</small>
+      {row.hand && <small>{row.ranked ? "计分赛" : "好友赛"} · 第 {row.hand} / {competitionTotalHands(row)} 局
         {!row.shared && <> · 累计 {row.total} 分 · 第 {row.placement} 名</>}
         {row.standard_twelfths != null && " · " + standardPoints(row.standard_twelfths) + " 标准分"}</small>}</div>
       {!row.shared && <b>{row.score > 0 ? "+" : ""}{row.score} 分</b>}<button onClick={() => open(row)}>查看回放</button></div>) :

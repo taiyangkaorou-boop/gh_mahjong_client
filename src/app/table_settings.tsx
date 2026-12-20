@@ -1,4 +1,5 @@
 import { useLayoutEffect } from "preact/hooks";
+import { AppearanceSettings } from "./appearance_settings";
 import { DiagnosticSettings } from "./diagnostic_settings";
 import type { TablePreferences } from "../audio/table_audio";
 
@@ -18,6 +19,7 @@ export function TableSettings({ prefs, change, activate }: { prefs: TablePrefere
     <label>音量 {prefs.volume}%<input type="range" aria-label="音量" min={0} max={100} value={prefs.volume}
       onInput={e => change({ ...prefs, volume: e.currentTarget.valueAsNumber })}/></label>
     <label><input type="checkbox" checked={prefs.motion} onChange={e => change({ ...prefs, motion: e.currentTarget.checked })}/>动作动画</label>
+    <AppearanceSettings/>
     <DiagnosticSettings/>
   </div></details>;
 }

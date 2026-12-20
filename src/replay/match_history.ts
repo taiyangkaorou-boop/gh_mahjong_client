@@ -10,6 +10,7 @@ export type MatchRef = {
 };
 export type MatchSummary = MatchRef & {
   seat: number; hu_kind: number; score: number; fan: number;
+  mode?: number; dissolved?: boolean; total_hands?: number; competition_id?: string | null;
   hand?: number; ranked?: boolean; total?: number; placement?: number; standard_twelfths?: number
 };
 export type ReplayFrame = { atMs: number; body: S2CDeal | S2CGameEvent | S2CSettle; privateTile?: number };

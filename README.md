@@ -42,6 +42,7 @@ Windows、macOS 和 Linux 使用相同的 `npm run build` 生成静态目录 `di
 | [電脳麻将 Majiang](https://github.com/kobalab/Majiang/tree/bc4fc6a14b340daa811a8c2079aaed4ae4cc5ce5) | 将 `src/html/inc/player.pug` 的四家视图和 `src/css/` 中的桌面、平板牌桌布局移植到 Preact 与 CSS，调整窄屏手牌、牌河和桌心信息 | [MIT](public/licenses/Majiang.txt) |
 | [majiang-ui](https://github.com/kobalab/majiang-ui/tree/fd81f4903b29b61af0443e2440b1f22416208b5b) | 依据 `lib/mianzi.js` 移植供牌横放、加杠叠放和暗杠盖牌展示，输入改为 Rust 服务端的 `MeldView` | [MIT](public/licenses/majiang-ui.txt) |
 | [Riichi Mahjong Tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles/tree/26e127ba2117f45cdce5ea0225748cc0cfad3169) | 从 `Export/Regular` 选用 33 张万、条、饼和字牌图案。白板边框、牌背与八种国标花牌的文字由本项目绘制 | [CC0](public/licenses/riichi-mahjong-tiles.txt) |
+| [huacnlee/mahjong](https://github.com/huacnlee/mahjong) | 借鉴中式茶馆深浅色主题色板（`theme.json`）、立体象牙面与彩色侧边牌体、双层釉面牌背皮肤（朱砂/宝蓝/琥珀）、径向绿绒布桌面（`Felt.tsx`）、操作按钮与红盈绿亏配色，并复用代码合成拟真麻将音效（`sound.ts`）与男女声喊牌语音（`assets/voice/`） | [MIT](public/licenses/huacnlee-mahjong.txt) |
 
 入口为 `src/table/majiang_board.tsx`，布局在同目录的 `majiang_board.css`，副露与牌面分别在 `majiang_meld.tsx` 和 `mahjong_tile.tsx`。合法动作、牌局阶段、算番与结算均由国标 Rust 服务端决定。
 
