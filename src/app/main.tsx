@@ -14,21 +14,24 @@ const root = document.querySelector<HTMLElement>("#app")!;
 const TOKEN_KEY = "gbmj.session";
 let prefs = readPreferences();
 const audio = new TableAudio();
-const queue = new AnimationQueue(refresh, event => audio.play(event, prefs), () => audio.silence());
+const queue: AnimationQueue = new AnimationQueue(refresh, event => audio.play(event, prefs), () => audio.silence(), () => model.seat);
 const activateAudio = () => audio.unlock();
 function updatePreferences(next: TablePreferences) {
+  const turnedOn = !prefs.sound && next.sound && next.volume > 0;
   prefs = next;
   savePreferences(prefs);
-  if (prefs.sound && prefs.volume) audio.unlock();
+  if (turnedOn) audio.preview(prefs);
+  else if (prefs.sound && prefs.volume) audio.unlock();
   else audio.silence();
   refresh();
 }
 const network = new Session((status, reason) => {
   if (status === "expired") sessionStorage.removeItem(TOKEN_KEY);
-  if (status === "idle" || status === "expired") audio.dispose();
+  if (status === "expired") audio.dispose();
+  else if (status === "idle") audio.silence();
   model.connectionChanged(status, reason);
 }, frame => model.receive(frame));
-const model = new TableState(network, refresh, () => performance.now(), queue);
+const model: TableState = new TableState(network, refresh, () => performance.now(), queue);
 
 function refresh() {
   render(<ClientApp model={model} token={sessionStorage.getItem(TOKEN_KEY) ?? ""}
@@ -38,6 +41,7 @@ function refresh() {
     network.start(token);
   }} logout={() => {
     sessionStorage.removeItem(TOKEN_KEY);
+    audio.dispose();
     network.stop();
   }} retry={restore}/>, root);
 }
@@ -48,6 +52,7 @@ function restore() {
 }
 function dispose() {
   network.stop();
+  audio.dispose();
   render(null, root);
 }
 window.addEventListener("pagehide", dispose);

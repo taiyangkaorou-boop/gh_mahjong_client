@@ -14,9 +14,14 @@ it("changes audio and motion separately and releases audio activation listeners 
   expect(change).toHaveBeenCalledWith({ ...prefs, motion: false });
   window.dispatchEvent(new Event("keydown"));
   expect(activate).not.toHaveBeenCalled();
+  const toggle = document.querySelector<HTMLButtonElement>(".sound-toggle")!;
+  expect(toggle.textContent).toBe("已静音");
+  toggle.click();
+  expect(activate).toHaveBeenCalledTimes(1);
+  expect(change).toHaveBeenCalledWith({ ...prefs, sound: true });
   render(<TableSettings prefs={{ ...prefs, sound: true }} change={change} activate={activate}/>, document.body);
   window.dispatchEvent(new Event("keydown"));
   render(null, document.body);
   window.dispatchEvent(new Event("keydown"));
-  expect(activate).toHaveBeenCalledTimes(1);
+  expect(activate).toHaveBeenCalledTimes(2);
 });

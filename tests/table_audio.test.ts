@@ -7,7 +7,8 @@ import { TableAudio, readPreferences, savePreferences } from "../src/audio/table
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); localStorage.clear(); });
 it("persists toggles and volume including zero and recovers from malformed settings", () => {
   const defaults = readPreferences();
-  expect(defaults.sound).toBe(false);
+  expect(defaults.sound).toBe(true);
+  expect(defaults.volume).toBe(75);
   savePreferences({ volume: 0, motion: false, sound: true });
   expect(readPreferences()).toEqual({ volume: 0, motion: false, sound: true });
   localStorage.setItem("gbmj.table.preferences", '{"volume":120,"sound":"yes","motion":false}');
@@ -69,16 +70,105 @@ it("plays procedural foley buffers and MIT call voices when enabled and stops th
 
   const audio = new TableAudio(), prefs = { sound: true, motion: true, volume: 80 };
   audio.unlock();
+  audio.play(create(S2CGameEventSchema, { type: 3 }), prefs);
   audio.play(create(S2CGameEventSchema, { type: 4 }), prefs);
+  audio.play(create(S2CGameEventSchema, { type: 5 }), prefs);
+  audio.play(create(S2CGameEventSchema, { type: 6 }), prefs);
+  audio.play(create(S2CGameEventSchema, { type: 7 }), prefs);
   audio.play(create(S2CSettleSchema, { huKind: 1 }), prefs);
-  expect(sources).toHaveLength(2);
-  expect(clips.map(c => c.src)).toEqual(["/voice/male/peng.m4a", "/voice/male/zimo.m4a"]);
+  expect(sources).toHaveLength(6);
+  expect(clips.map(c => c.src)).toEqual([
+    "/voice/male/chi.wav",
+    "/voice/male/peng.m4a",
+    "/voice/male/gang.m4a",
+    "/voice/male/gang.m4a",
+    "/voice/male/gang.m4a",
+    "/voice/male/zimo.m4a",
+  ]);
 
   localStorage.setItem("gbmj.table.appearance", JSON.stringify({ theme: "auto", tileStyle: "red", voice: "off" }));
   audio.play(create(S2CGameEventSchema, { type: 4 }), prefs);
-  expect(clips).toHaveLength(2);
+  expect(clips).toHaveLength(6);
 
   audio.silence();
   expect(sources.every(s => s.stop.mock.calls.length === 1)).toBe(true);
   expect(clips.every(c => c.pause.mock.calls.length === 1)).toBe(true);
+});
+
+it("preloads and plays decoded WebAudio voice buffers synchronously and falls back to Audio on decode error", async () => {
+  const startedBuffers: unknown[] = [];
+  const clips: { src: string; play: ReturnType<typeof vi.fn> }[] = [];
+  const decodedChi = { kind: "chi" };
+  const decodedPeng = { kind: "peng" };
+  const decodedGang = { kind: "gang" };
+  const decodeAudioData = vi.fn(async (buf: ArrayBuffer) => {
+    const tag = new TextDecoder().decode(buf);
+    if (tag === "bad") throw new Error("decode failed");
+    if (tag === "chi") return decodedChi;
+    if (tag === "peng") return decodedPeng;
+    return decodedGang;
+  });
+  class DecodeContext {
+    state = "running"; currentTime = 0; destination = {};
+    decodeAudioData = decodeAudioData;
+    close = vi.fn().mockResolvedValue(undefined);
+    createBuffer(_ch: number, len: number) { return { getChannelData: () => new Float32Array(len) }; }
+    createBufferSource() {
+      const src = { buffer: null as unknown, connect: vi.fn(), disconnect: vi.fn(), start: () => startedBuffers.push(src.buffer), stop: vi.fn(), onended: null };
+      return src;
+    }
+    createGain() { return { connect: vi.fn(), disconnect: vi.fn(), gain: { value: 1 } }; }
+  }
+  class FallbackAudio {
+    volume = 1; currentTime = 0;
+    play = vi.fn().mockResolvedValue(undefined);
+    pause = vi.fn();
+    addEventListener = vi.fn();
+    constructor(public src: string) { clips.push(this); }
+  }
+  const fetchMock = vi.fn(async (url: string) => {
+    const text = url.includes("/chi.wav") ? "chi" : url.includes("/peng.m4a") ? "peng" : url.includes("/gang.m4a") ? "gang" : "bad";
+    return { ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+  });
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.stubGlobal("AudioContext", DecodeContext);
+  vi.stubGlobal("Audio", FallbackAudio);
+  vi.stubGlobal("fetch", fetchMock);
+  localStorage.setItem("gbmj.table.appearance", JSON.stringify({ theme: "auto", tileStyle: "red", voice: "female" }));
+
+  const audio = new TableAudio(), prefs = { sound: true, motion: true, volume: 80 };
+  audio.unlock();
+  await vi.waitFor(() => expect(decodeAudioData).toHaveBeenCalledTimes(5));
+  startedBuffers.length = 0;
+
+  audio.play(create(S2CGameEventSchema, { type: 3 }), prefs);
+  audio.play(create(S2CGameEventSchema, { type: 4 }), prefs);
+  audio.play(create(S2CGameEventSchema, { type: 5 }), prefs);
+  expect(startedBuffers.includes(decodedChi)).toBe(true);
+  expect(startedBuffers.includes(decodedPeng)).toBe(true);
+  expect(startedBuffers.includes(decodedGang)).toBe(true);
+  expect(clips).toHaveLength(0);
+
+  audio.play(create(S2CSettleSchema, { huKind: 2 }), prefs);
+  await vi.waitFor(() => expect(clips.map(c => c.src)).toEqual(["/voice/female/hu.m4a"]));
+});
+
+it("resumes a suspended AudioContext before playing queued cues", async () => {
+  const started: number[] = [];
+  class SuspendedContext {
+    state = "suspended"; currentTime = 0; destination = {};
+    resume = vi.fn(async () => { this.state = "running"; });
+    close = vi.fn().mockResolvedValue(undefined);
+    createBuffer(_ch: number, len: number) { return { getChannelData: () => new Float32Array(len) }; }
+    createBufferSource() {
+      return { buffer: null, connect: vi.fn(), disconnect: vi.fn(), start: (t: number) => started.push(t), stop: vi.fn(), onended: null };
+    }
+    createGain() { return { connect: vi.fn(), disconnect: vi.fn(), gain: { value: 1 } }; }
+  }
+  vi.stubGlobal("AudioContext", SuspendedContext);
+  const audio = new TableAudio();
+  audio.unlock();
+  audio.play(create(S2CGameEventSchema, { type: 2 }), { sound: true, motion: true, volume: 75 });
+  await Promise.resolve();
+  expect(started).toHaveLength(1);
 });

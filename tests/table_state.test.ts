@@ -3,6 +3,7 @@ import { create } from "@bufbuild/protobuf";
 import * as pb from "../src/network/generated/gbmj_pb";
 import type { ServerFrame } from "../src/network/protocol_codec";
 import { TableState } from "../src/state/table_state";
+import { AnimationQueue } from "../src/animation/animation_queue";
 
 function setup() {
   vi.useFakeTimers();
@@ -254,4 +255,50 @@ it("captures settledSnapshot and winning tile for both discard-win and self-draw
   push(create(pb.S2CRoomExitSchema, { roomId: "000123" }), pb.Cmd.S2C_ROOM_EXIT);
   expect(state.settledSnapshot).toBeUndefined();
   expect(state.settledTile).toBe(0);
+});
+
+it("fires own-seat chi, peng, and gang audio immediately even behind queued bot draw/discard events", () => {
+  vi.useFakeTimers();
+  let seq = 0;
+  const network = { send: vi.fn(() => ++seq), reconnect: vi.fn() };
+  const playSound = vi.fn();
+  const silence = vi.fn();
+  let state!: TableState;
+  const queue = new AnimationQueue(vi.fn(), playSound, silence, () => state.seat);
+  state = new TableState(network, vi.fn(), () => 0, queue);
+  state.connectionChanged("online", "");
+  const push = (body: ServerFrame["body"], cmd: ServerFrame["cmd"], frameSeq = 0) => {
+    state.receive({ body, cmd, seq: frameSeq, code: 0 });
+  };
+  const room = create(pb.S2CRoomStateSchema, { roomId: "000123", seats: [{}, { uid: 20n }, {}, {}], phase: 2 });
+  push(create(pb.S2CAuthSchema, { uid: 20n }), pb.Cmd.S2C_AUTH);
+  push(room, pb.Cmd.S2C_ROOM_STATE);
+
+  const sendSnap = (turnId: number) => {
+    const reqSeq = seq;
+    push(create(pb.S2CGameSnapshotSchema, {
+      roomId: room.roomId, seat: 1, seats: [{}, {}, {}, {}], current: 1, phase: 1, turnId,
+    }), pb.Cmd.S2C_GAME_SNAPSHOT, reqSeq);
+  };
+
+  let turn = 1;
+  for (const callType of [
+    pb.ActionType.ACT_CHI,
+    pb.ActionType.ACT_PENG,
+    pb.ActionType.ACT_GANG_MING,
+    pb.ActionType.ACT_GANG_AN,
+    pb.ActionType.ACT_GANG_JIA,
+  ]) {
+    push(create(pb.S2CGameEventSchema, { turnId: ++turn, type: pb.ActionType.ACT_DRAW, seat: 0 }), pb.Cmd.S2C_GAME_EVENT);
+    push(create(pb.S2CGameEventSchema, { turnId: ++turn, type: pb.ActionType.ACT_DISCARD, seat: 0 }), pb.Cmd.S2C_GAME_EVENT);
+    sendSnap(turn);
+
+    const ownCall = create(pb.S2CGameEventSchema, { turnId: ++turn, type: callType, seat: 1, tile: 0x31 });
+    push(ownCall, pb.Cmd.S2C_GAME_EVENT);
+    sendSnap(turn);
+
+    expect(playSound).toHaveBeenLastCalledWith(ownCall);
+    expect(queue.current?.event).toBe(ownCall);
+    vi.runAllTimers();
+  }
 });

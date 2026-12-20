@@ -4,7 +4,7 @@ import { readAppearance } from "../app/table_theme";
 
 export type TablePreferences = { sound: boolean; volume: number; motion: boolean };
 const KEY = "gbmj.table.preferences";
-const DEFAULTS: TablePreferences = { sound: false, volume: 45, motion: true };
+const DEFAULTS: TablePreferences = { sound: true, volume: 75, motion: true };
 const RATE = 22050;
 const TAU = Math.PI * 2;
 
@@ -96,13 +96,13 @@ const FOLEY_SOURCES = {
     return renderSamples(0.14, (t) => 0.06 * slide(n()) * Math.sin(Math.PI * Math.min(1, t / 0.06)) + tick(t));
   },
   chi: () => renderSamples(0.24, sum([
-    hit({ at: 0.005, pitch: 3650, gain: 0.36, table: 0, seed: 47 }),
-    hit({ at: 0.11, pitch: 3150, gain: 0.46, table: 0.4, seed: 49 }),
+    hit({ at: 0.005, pitch: 3650, gain: 0.50, table: 0, seed: 47 }),
+    hit({ at: 0.11, pitch: 3150, gain: 0.62, table: 0.55, seed: 49 }),
   ])),
   peng: () => renderSamples(0.3, sum([
-    hit({ at: 0.005, pitch: 3800, gain: 0.4, table: 0, seed: 51 }),
-    hit({ at: 0.06, pitch: 3500, gain: 0.35, table: 0, seed: 52 }),
-    hit({ at: 0.15, pitch: 2900, gain: 0.5, table: 0.5, seed: 53 }),
+    hit({ at: 0.005, pitch: 3800, gain: 0.48, table: 0, seed: 51 }),
+    hit({ at: 0.06, pitch: 3500, gain: 0.44, table: 0, seed: 52 }),
+    hit({ at: 0.15, pitch: 2900, gain: 0.62, table: 0.60, seed: 53 }),
   ])),
   gang: () => renderSamples(0.42, sum([
     hit({ at: 0.005, pitch: 3900, gain: 0.38, table: 0, seed: 61 }),
@@ -119,7 +119,14 @@ const FOLEY_SOURCES = {
 } as const;
 
 type FoleyName = keyof typeof FOLEY_SOURCES;
-type VoiceLine = "peng" | "gang" | "zimo" | "hu";
+type VoiceLine = "chi" | "peng" | "gang" | "zimo" | "hu";
+const VOICE_FILES: Record<VoiceLine, string> = {
+  chi: "chi.wav",
+  peng: "peng.m4a",
+  gang: "gang.m4a",
+  zimo: "zimo.m4a",
+  hu: "hu.m4a",
+};
 
 const NOTES: Partial<Record<A, number[]>> = {
   [A.ACT_DRAW]: [420], [A.ACT_DISCARD]: [250], [A.ACT_BUHUA]: [580, 740],
@@ -150,6 +157,7 @@ function voiceFor(event: PresentationEvent): VoiceLine | undefined {
     if (event.huKind === 2 || event.huKind === 3) return "hu";
     return undefined;
   }
+  if (event.type === A.ACT_CHI) return "chi";
   if (event.type === A.ACT_PENG) return "peng";
   if (event.type === A.ACT_GANG_MING || event.type === A.ACT_GANG_AN || event.type === A.ACT_GANG_JIA) return "gang";
   return undefined;
@@ -160,7 +168,10 @@ export class TableAudio {
   private voices = new Set<OscillatorNode>();
   private sources = new Set<AudioBufferSourceNode>();
   private buffers = new Map<FoleyName, AudioBuffer>();
+  private voiceBuffers = new Map<string, AudioBuffer>();
+  private voiceLoads = new Map<string, Promise<AudioBuffer | undefined>>();
   private voiceClips = new Set<HTMLAudioElement>();
+  private playGen = 0;
 
   // Browsers may only start an audio context from a user gesture.
   unlock() {
@@ -169,18 +180,51 @@ export class TableAudio {
       this.context ??= new AudioContext();
       if (this.context.state === "suspended")
         void this.context.resume().catch(error => console.warn("gbmj.audio.resume", error));
+      this.preloadVoices();
     } catch (error) { console.warn("gbmj.audio.open", error); }
+  }
+
+  preview(prefs: TablePreferences) {
+    if (!prefs.sound || !prefs.volume) return;
+    this.unlock();
+    this.play({ $typeName: "gbmj.S2CGameEvent", type: A.ACT_DISCARD } as PresentationEvent, prefs);
   }
 
   play(event: PresentationEvent, prefs: TablePreferences) {
     const ctx = this.context;
-    if (!prefs.sound || !prefs.volume || ctx?.state !== "running") return;
-    if (typeof ctx.createBuffer === "function" && typeof ctx.createBufferSource === "function") {
-      this.playFoley(ctx, event, prefs.volume);
-    } else {
-      this.playFallbackTone(ctx, event, prefs.volume);
+    if (!prefs.sound || !prefs.volume || !ctx) return;
+    if (ctx.state === "running") {
+      this.playNow(ctx, event, prefs.volume);
+    } else if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+      void ctx.resume().then(() => {
+        if (this.context === ctx && ctx.state === "running") this.playNow(ctx, event, prefs.volume);
+      }).catch(error => console.warn("gbmj.audio.resume", error));
     }
-    this.playVoice(event, prefs.volume);
+  }
+
+  private playNow(ctx: AudioContext, event: PresentationEvent, volume: number) {
+    if (typeof ctx.createBuffer === "function" && typeof ctx.createBufferSource === "function") {
+      this.playFoley(ctx, event, volume);
+    } else {
+      this.playFallbackTone(ctx, event, volume);
+    }
+    this.playVoice(ctx, event, volume);
+  }
+
+  private playBuffer(ctx: AudioContext, buffer: AudioBuffer, gainLevel: number) {
+    const source = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    source.buffer = buffer;
+    gain.gain.value = gainLevel;
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+      this.sources.delete(source);
+    };
+    this.sources.add(source);
+    source.start(ctx.currentTime);
   }
 
   private playFoley(ctx: AudioContext, event: PresentationEvent, volume: number) {
@@ -194,19 +238,7 @@ export class TableAudio {
         buffer.getChannelData(0).set(samples);
         this.buffers.set(name, buffer);
       }
-      const source = ctx.createBufferSource();
-      const gain = ctx.createGain();
-      source.buffer = buffer;
-      gain.gain.value = Math.min(1, Math.max(0, (volume / 100) * 0.65));
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.onended = () => {
-        source.disconnect();
-        gain.disconnect();
-        this.sources.delete(source);
-      };
-      this.sources.add(source);
-      source.start(ctx.currentTime);
+      this.playBuffer(ctx, buffer, Math.min(1, Math.max(0, (volume / 100) * 1.15)));
     } catch (error) { console.warn("gbmj.audio.foley", error); }
   }
 
@@ -236,27 +268,90 @@ export class TableAudio {
     } catch (error) { console.warn("gbmj.audio.play", error); }
   }
 
-  private playVoice(event: PresentationEvent, volume: number) {
-    if (typeof Audio !== "function") return;
+  private voiceUrl(mode: "female" | "male", line: VoiceLine): string {
+    return `${import.meta.env.BASE_URL}voice/${mode}/${VOICE_FILES[line]}`;
+  }
+
+  private loadVoiceBuffer(ctx: AudioContext, url: string): Promise<AudioBuffer | undefined> {
+    if (typeof ctx.decodeAudioData !== "function" || typeof fetch !== "function") return Promise.resolve(undefined);
+    const cached = this.voiceBuffers.get(url);
+    if (cached) return Promise.resolve(cached);
+    const pending = this.voiceLoads.get(url);
+    if (pending) return pending;
+    const task = fetch(url)
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then(data => ctx.decodeAudioData(data.slice(0)))
+      .then(buffer => {
+        if (this.context === ctx) this.voiceBuffers.set(url, buffer);
+        return buffer;
+      })
+      .catch(error => {
+        console.warn("gbmj.audio.voice.decode", url, error);
+        this.voiceLoads.delete(url);
+        return undefined;
+      });
+    this.voiceLoads.set(url, task);
+    return task;
+  }
+
+  private preloadVoices() {
+    const ctx = this.context;
+    if (!ctx || typeof ctx.decodeAudioData !== "function" || typeof fetch !== "function") return;
+    const mode = readAppearance().voice;
+    if (mode === "off") return;
+    for (const line of Object.keys(VOICE_FILES) as VoiceLine[]) {
+      void this.loadVoiceBuffer(ctx, this.voiceUrl(mode, line));
+    }
+  }
+
+  private playVoice(ctx: AudioContext, event: PresentationEvent, volume: number) {
     const mode = readAppearance().voice;
     if (mode === "off") return;
     const line = voiceFor(event);
     if (!line) return;
+    const url = this.voiceUrl(mode, line);
+    const gainLevel = Math.min(1.25, Math.max(0, (volume / 100) * 1.15));
+    if (typeof ctx.decodeAudioData === "function" && typeof fetch === "function") {
+      const cached = this.voiceBuffers.get(url);
+      if (cached) {
+        this.playBuffer(ctx, cached, gainLevel);
+        return;
+      }
+      const gen = this.playGen;
+      void this.loadVoiceBuffer(ctx, url).then(buf => {
+        if (this.context !== ctx || this.playGen !== gen || ctx.state !== "running") return;
+        if (buf) this.playBuffer(ctx, buf, gainLevel);
+        else this.playVoiceElement(url, volume);
+      });
+      return;
+    }
+    this.playVoiceElement(url, volume);
+  }
+
+  private playVoiceElement(url: string, volume: number) {
+    if (typeof Audio !== "function") return;
     try {
-      const clip = new Audio(`${import.meta.env.BASE_URL}voice/${mode}/${line}.m4a`);
-      clip.volume = Math.min(1, Math.max(0, (volume / 100) * 0.9));
+      const clip = new Audio(url);
+      clip.volume = Math.min(1, Math.max(0, volume / 100));
       const cleanup = () => this.voiceClips.delete(clip);
       clip.addEventListener("ended", cleanup, { once: true });
       clip.addEventListener("error", cleanup, { once: true });
       this.voiceClips.add(clip);
       const pending = clip.play();
       if (pending && typeof pending.catch === "function") {
-        void pending.catch(cleanup);
+        void pending.catch(error => {
+          console.warn("gbmj.audio.voice", url, error);
+          cleanup();
+        });
       }
     } catch (error) { console.warn("gbmj.audio.voice", error); }
   }
 
   silence() {
+    this.playGen++;
     for (const tone of this.voices) tone.stop();
     this.voices.clear();
     for (const source of this.sources) source.stop();
@@ -271,6 +366,8 @@ export class TableAudio {
   dispose() {
     this.silence();
     this.buffers.clear();
+    this.voiceBuffers.clear();
+    this.voiceLoads.clear();
     const ctx = this.context;
     this.context = undefined;
     if (ctx && ctx.state !== "closed") void ctx.close().catch(error => console.warn("gbmj.audio.close", error));
